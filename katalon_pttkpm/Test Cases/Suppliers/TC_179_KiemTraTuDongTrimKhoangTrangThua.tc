@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>TC_179: Kiểm tra tự động cắt khoảng trắng thừa ở đầu và cuối tên nhà cung cấp</description>
+   <name>TC_179_KiemTraTuDongTrimKhoangTrangThua</name>
+   <tag>Nhà cung cấp,Data Quality,P3</tag>
+   <comment></comment>
+   <testCaseGuid>a1b2c3d4-0179-4000-8000-000000000179</testCaseGuid>
+</TestCaseEntity>

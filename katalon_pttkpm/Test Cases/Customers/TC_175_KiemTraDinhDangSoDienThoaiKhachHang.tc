@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>TC_175: Kiểm tra xác thực số điện thoại khách hàng đúng chuẩn di động</description>
+   <name>TC_175_KiemTraDinhDangSoDienThoaiKhachHang</name>
+   <tag>Khách hàng,Validation,P2</tag>
+   <comment></comment>
+   <testCaseGuid>a1b2c3d4-0175-4000-8000-000000000175</testCaseGuid>
+</TestCaseEntity>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>TC_180: Kiểm tra chặn truy cập URL quản lý vai trò bằng tài khoản nhân viên thường</description>
+   <name>TC_180_KiemTraChanTruyCapDirectUrlKhongQuyen</name>
+   <tag>Vai trò &amp; Phân quyền,Security,P1</tag>
+   <comment></comment>
+   <testCaseGuid>a1b2c3d4-0180-4000-8000-000000000180</testCaseGuid>
+</TestCaseEntity>

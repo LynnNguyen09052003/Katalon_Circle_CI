@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>TC_176: Kiểm tra cảnh báo khi số lượng xuất bán vượt quá tồn kho khả dụng</description>
+   <name>TC_176_KiemTraCanhBaoXuatVuotQuaTonKhoThucTe</name>
+   <tag>Xuất kho &amp; Bán hàng,Business Logic,P1</tag>
+   <comment></comment>
+   <testCaseGuid>a1b2c3d4-0176-4000-8000-000000000176</testCaseGuid>
+</TestCaseEntity>

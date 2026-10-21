@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>TC_177: Kiểm tra logic ràng buộc Từ ngày phải nhỏ hơn hoặc bằng Đến ngày</description>
+   <name>TC_177_KiemTraLogicTuNgayNhoHonDenNgayThongKe</name>
+   <tag>Báo cáo Thống kê &amp; Dashboard,Validation,P2</tag>
+   <comment></comment>
+   <testCaseGuid>a1b2c3d4-0177-4000-8000-000000000177</testCaseGuid>
+</TestCaseEntity>

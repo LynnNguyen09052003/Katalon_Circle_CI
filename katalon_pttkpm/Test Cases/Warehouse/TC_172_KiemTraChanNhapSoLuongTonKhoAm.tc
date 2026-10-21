@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>TC_172: Kiểm tra chặn nhập số lượng âm khi điều chỉnh tồn kho</description>
+   <name>TC_172_KiemTraChanNhapSoLuongTonKhoAm</name>
+   <tag>Nhập kho &amp; IMEI,Validation,P1</tag>
+   <comment></comment>
+   <testCaseGuid>a1b2c3d4-0172-4000-8000-000000000172</testCaseGuid>
+</TestCaseEntity>

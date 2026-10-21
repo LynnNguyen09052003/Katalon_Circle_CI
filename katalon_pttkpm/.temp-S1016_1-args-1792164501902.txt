@@ -1,0 +1,17 @@
+"-Dgroovy.home=C:\\Users\\DELL/.groovy"
+-Djava.system.class.loader=groovy.lang.GroovyClassLoader
+-Xmx2048m
+-Dfile.encoding=UTF-8
+-Dsun.java2d.metal=false
+-Dstdout.encoding=UTF-8
+-Dstderr.encoding=UTF-8
+-classpath
+"C:\\Users\\DELL\\Desktop\\th"-Dgroovy.home=C:\\Users\\DELL/.groovy"
+-Djava.system.class.loader=groovy.lang.GroovyClassLoader
+-Xmx2048m
+-Dfile.encoding=UTF-8
+-Dsun.java2d.metal=false
+-Dstdout.encoding=UTF-8
+-Dstderr.encoding=UTF-8
+-classpath
+"C:\\Users\\DELL\\Desktop\\th

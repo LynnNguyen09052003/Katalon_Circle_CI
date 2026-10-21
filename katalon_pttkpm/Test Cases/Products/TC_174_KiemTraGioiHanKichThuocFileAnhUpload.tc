@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>TC_174: Kiểm tra giới hạn kích thước file ảnh upload tối đa 5MB</description>
+   <name>TC_174_KiemTraGioiHanKichThuocFileAnhUpload</name>
+   <tag>Model sản phẩm,Boundary,P2</tag>
+   <comment></comment>
+   <testCaseGuid>a1b2c3d4-0174-4000-8000-000000000174</testCaseGuid>
+</TestCaseEntity>

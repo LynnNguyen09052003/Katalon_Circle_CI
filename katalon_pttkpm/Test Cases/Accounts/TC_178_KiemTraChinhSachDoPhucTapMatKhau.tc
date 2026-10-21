@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>TC_178: Kiểm tra chính sách mật khẩu phức tạp khi tạo tài khoản nhân viên</description>
+   <name>TC_178_KiemTraChinhSachDoPhucTapMatKhau</name>
+   <tag>Tài khoản,Security,P2</tag>
+   <comment></comment>
+   <testCaseGuid>a1b2c3d4-0178-4000-8000-000000000178</testCaseGuid>
+</TestCaseEntity>
