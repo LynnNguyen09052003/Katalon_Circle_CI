@@ -80,7 +80,7 @@ Tất cả tài khoản trong hệ thống đều có mật khẩu mặc định
 
 ### 🧪 5. CÁCH CHẠY AUTOMATION TESTING (KATALON STUDIO)
 
-Hệ thống đã chuẩn bị sẵn **170 Test Cases tự động hoá** trong thư mục [`katalon_pttkpm`](file:///C:/Users/trant/Downloads/pttkpm/pttkpm/katalon_pttkpm):
+Hệ thống đã chuẩn bị sẵn **180 Test Cases tự động hoá** trong thư mục [`katalon_pttkpm`](file:///C:/Users/trant/Downloads/pttkpm/pttkpm/katalon_pttkpm):
 
 1. **Khởi động ứng dụng web:** Chạy xong Backend (`localhost:3002`) và Frontend (`localhost:3000`) như Mục 2 hoặc Mục 3 ở trên.
 2. **Mở dự án trong Katalon Studio:**
@@ -89,6 +89,6 @@ Hệ thống đã chuẩn bị sẵn **170 Test Cases tự động hoá** trong 
    - Trỏ tới file: [`katalon_pttkpm/PTTKPM_PhoneWarehouse.prj`](file:///C:/Users/trant/Downloads/pttkpm/pttkpm/katalon_pttkpm/PTTKPM_PhoneWarehouse.prj).
 3. **Thực thi kiểm thử:**
    - Tại thanh điều hướng bên trái (Tests Explorer), mở thư mục **Test Suites**.
-   - Click đúp vào [`TS_Full_170_SystemSuite`](file:///C:/Users/trant/Downloads/pttkpm/pttkpm/katalon_pttkpm/Test%20Suites/TS_Full_170_SystemSuite.ts) (chạy toàn bộ 170 Test Cases) hoặc chọn các suite theo từng phân hệ (`TS_01_Auth`, `TS_05_Warehouse_Imports`,...).
+   - Click đúp vào [`TS_Full_180_SystemSuite`](file:///C:/Users/trant/Downloads/pttkpm/pttkpm/katalon_pttkpm/Test%20Suites/TS_Full_180_SystemSuite.ts) (chạy toàn bộ 180 Test Cases) hoặc chọn các suite theo từng phân hệ (`TS_01_Auth`, `TS_05_Warehouse_Imports`,...).
    - Bấm nút **Run** (chọn trình duyệt **Chrome** hoặc **Chrome (headless)**) trên thanh công cụ.
    - Sau khi chạy xong, xem kết quả và ảnh chụp màn hình tại mục **Reports**.

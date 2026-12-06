@@ -1,18 +1,19 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.roles.RoleKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_163: Tạo Vai trò khi để trống Mã hoặc Tên vai trò
-// Phan he: Vai trò & Phân quyền | Do uu tien: P2
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/roles')
-RoleKeywords.createRole('admin', 'Quan tri')
-WebUI.delay(1)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/roles')
+    String code = Data.generateRandomCode('role')
+    UI.fill(['role-code': '', 'role-name': 'Vai trò ' + code, 'role-description': 'Mô tả ban đầu'])
+    UI.submit('role-code')
+    UI.rejected('Missing required fields: code')
+    UI.fill(['role-code': code, 'role-name': '', 'role-description': 'Mô tả ban đầu'])
+    UI.submit('role-code')
+    UI.rejected('Missing required fields: name')
+    UI.rowMissing(code)
+} finally {
+    WebUI.closeBrowser()
+}

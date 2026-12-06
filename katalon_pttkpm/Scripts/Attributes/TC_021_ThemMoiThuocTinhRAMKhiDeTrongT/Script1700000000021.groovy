@@ -1,18 +1,15 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.attributes.AttributeKeywords
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_021: Thêm mới thuộc tính RAM khi để trống trường dung lượng
-// Phan he: Thuộc tính sản phẩm | Do uu tien: P2
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/attributes')
-AttributeKeywords.addSizeAttribute('RAM', '')
-WebUI.delay(1)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/attributes')
+    UI.select('attribute-type', 'RAM')
+    UI.rowHas('6 GB')
+    UI.submit('attribute-size')
+    UI.rejected()
+    UI.rowMissing('0 GB')
+} finally {
+    WebUI.closeBrowser()
+}

@@ -151,4 +151,11 @@
       <testCaseId>Test Cases/Exports/TC_105_KiemTraPhanQuyenUserKhongCoQuy</testCaseId>
       <usingDataBindingAtTestSuiteLevel>true</usingDataBindingAtTestSuiteLevel>
    </testCaseLink>
+   <testCaseLink>
+      <guid>b1c2d3e4-0176-4000-8000-000000000176</guid>
+      <isReuseDriver>false</isReuseDriver>
+      <isRun>true</isRun>
+      <testCaseId>Test Cases/Exports/TC_176_KiemTraCanhBaoXuatVuotQuaTonKhoThucTe</testCaseId>
+      <usingDataBindingAtTestSuiteLevel>true</usingDataBindingAtTestSuiteLevel>
+   </testCaseLink>
 </TestSuiteEntity>

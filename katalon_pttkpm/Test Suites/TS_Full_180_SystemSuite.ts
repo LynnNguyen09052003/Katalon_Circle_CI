@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <TestSuiteEntity>
-   <description>Test Suite tong hop day du 180 Test Cases kiem thu toan dien he thong Quan ly Kho Hang Dien Thoai (170 Pass, 10 Fail)</description>
-   <name>TS_Full_170_SystemSuite</name>
+   <description>Test Suite tong hop day du 180 Test Cases kiem thu toan dien he thong Quan ly Kho Hang Dien Thoai</description>
+   <name>TS_Full_180_SystemSuite</name>
    <tag>System,Regression,Katalon</tag>
    <isRerun>false</isRerun>
    <mailRecipient></mailRecipient>

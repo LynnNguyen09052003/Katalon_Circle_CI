@@ -1,16 +1,13 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_012: Chặn truy cập trực tiếp đường dẫn /products khi chưa login
-// Phan he: Xác thực & Điều hướng | Do uu tien: P1
-
-WebUI.openBrowser('')
-WebUI.navigateToUrl(GlobalVariable.BASE_URL + '/products')
-WebUI.delay(2)
-WebUI.verifyMatch(WebUI.getUrl(), '.*login.*', true)
-
-WebUI.closeBrowser()
+try {
+    WebUI.openBrowser('')
+    AuthKeywords.navigateTo('/products')
+    UI.visible(UI.byId('username'))
+    UI.route('/login')
+    assert !UI.js("return document.querySelector('.shell-topbar')")
+} finally {
+    WebUI.closeBrowser()
+}

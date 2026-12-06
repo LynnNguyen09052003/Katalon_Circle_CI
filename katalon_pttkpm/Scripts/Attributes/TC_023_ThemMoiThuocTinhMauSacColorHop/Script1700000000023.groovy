@@ -1,19 +1,17 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.attributes.AttributeKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_023: Thêm mới thuộc tính Màu sắc (Color) hợp lệ
-// Phan he: Thuộc tính sản phẩm | Do uu tien: P1
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/attributes')
-String code = DataGenerator.generateRandomCode('COL')
-AttributeKeywords.addTextAttribute('Màu sắc', code, 'Titan ' + code)
-WebUI.verifyEqual(WebUIHelper.verifySuccessBanner(), true, FailureHandling.STOP_ON_FAILURE)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/attributes')
+    String code = Data.generateRandomCode('AT')
+    String name = 'Thuộc tính ' + code
+    UI.select('attribute-type', 'Màu sắc')
+    UI.fill(['attribute-code': code, 'attribute-name': name])
+    UI.submit('attribute-code')
+    UI.saved(code, name)
+} finally {
+    WebUI.closeBrowser()
+}

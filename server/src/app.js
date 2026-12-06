@@ -48,6 +48,19 @@ app.use('/api/imports', importRoutes);
 app.use('/api/exports', exportRoutes);
 app.use('/api/services', serviceRoutes);
 app.use('/api/statistics', statisticsRoutes);
+
+// Phục vụ Frontend React (khi đã build production)
+const clientBuildPath = path.resolve(__dirname, '../../web_client/build');
+if (fs.existsSync(clientBuildPath)) {
+  app.use(express.static(clientBuildPath));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) {
+      return next();
+    }
+    res.sendFile(path.resolve(clientBuildPath, 'index.html'));
+  });
+}
+
 app.use(notFound);
 app.use(errorHandler);
 

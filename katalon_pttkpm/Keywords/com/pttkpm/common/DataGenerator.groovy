@@ -13,9 +13,16 @@ public class DataGenerator {
     @Keyword
     public static String generateRandomIMEI() {
         StringBuilder imei = new StringBuilder("86")
-        for (int i = 0; i < 13; i++) {
+        for (int i = 0; i < 12; i++) {
             imei.append(rand.nextInt(10))
         }
+        int sum = 0
+        for (int i = 0; i < imei.length(); i++) {
+            int digit = Character.digit(imei.charAt(i), 10)
+            int weighted = i % 2 == 0 ? digit : digit * 2
+            sum += weighted > 9 ? weighted - 9 : weighted
+        }
+        imei.append((10 - sum % 10) % 10)
         return imei.toString()
     }
 
@@ -51,8 +58,7 @@ public class DataGenerator {
      */
     @Keyword
     public static String generateRandomEmail(String prefix) {
-        long timestamp = System.currentTimeMillis() % 1000000
-        return prefix.toLowerCase() + "_" + timestamp + "@testmail.com"
+        return generateRandomCode(prefix.toLowerCase()) + "@testmail.com"
     }
 
     /**
@@ -60,7 +66,6 @@ public class DataGenerator {
      */
     @Keyword
     public static String generateRandomCode(String prefix) {
-        long timestamp = System.currentTimeMillis() % 100000
-        return prefix + "_" + timestamp
+        return prefix + "_" + UUID.randomUUID().toString().substring(0, 13).replace('-', '')
     }
 }

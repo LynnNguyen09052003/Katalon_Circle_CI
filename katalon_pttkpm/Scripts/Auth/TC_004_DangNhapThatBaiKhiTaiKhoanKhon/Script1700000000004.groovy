@@ -1,14 +1,14 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
+import internal.GlobalVariable
 
-// TC_004: Đăng nhập thất bại khi tài khoản không tồn tại
-// Phan he: Xác thực & Điều hướng | Do uu tien: P1
-
-AuthKeywords.submitLoginForm('nonexistent_user', '123456')
-WebUI.verifyEqual(WebUIHelper.verifyErrorBanner(5), true, FailureHandling.OPTIONAL)
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.submitLoginForm(Data.generateRandomCode('unknown'), GlobalVariable.ADMIN_PASS)
+    UI.rejected('Invalid username or password')
+    UI.route('/login')
+    assert !UI.js("return localStorage.getItem('pttkpm_access_token')")
+} finally {
+    WebUI.closeBrowser()
+}

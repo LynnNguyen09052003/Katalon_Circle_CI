@@ -1,18 +1,22 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.employees.EmployeeKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_150: Cập nhật Họ tên và Số điện thoại Nhân viên
-// Phan he: Nhân viên | Do uu tien: P1
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/employees')
-EmployeeKeywords.updateEmployee('EMP001', 'Admin Tong Updated', '0912999888')
-WebUI.delay(2)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/employees')
+    String code = Data.generateRandomCode('EMPLOYEE')
+    String name = 'Kiểm thử ' + code
+    UI.fill(['employee-code': code, 'employee-full-name': name, 'employee-phone': Data.generateRandomPhone(), 'employee-email': Data.generateRandomEmail('employee')])
+    UI.submit('employee-code')
+    UI.saved(code, name)
+    UI.click(UI.action('Sửa ' + code))
+    String updatedName = 'Đã sửa ' + code
+    String updatedContact = Data.generateRandomPhone()
+    UI.fill(['employee-full-name': updatedName, 'employee-phone': updatedContact])
+    UI.submit('employee-code')
+    UI.saved(code, updatedName, updatedContact)
+} finally {
+    WebUI.closeBrowser()
+}

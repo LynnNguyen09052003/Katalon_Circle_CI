@@ -95,4 +95,11 @@
       <testCaseId>Test Cases/Suppliers/TC_130_XuatDanhSachNhaCungCapRaFileEx</testCaseId>
       <usingDataBindingAtTestSuiteLevel>true</usingDataBindingAtTestSuiteLevel>
    </testCaseLink>
+   <testCaseLink>
+      <guid>b1c2d3e4-0179-4000-8000-000000000179</guid>
+      <isReuseDriver>false</isReuseDriver>
+      <isRun>true</isRun>
+      <testCaseId>Test Cases/Suppliers/TC_179_KiemTraTuDongTrimKhoangTrangThua</testCaseId>
+      <usingDataBindingAtTestSuiteLevel>true</usingDataBindingAtTestSuiteLevel>
+   </testCaseLink>
 </TestSuiteEntity>

@@ -1,19 +1,20 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.exports.ExportKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
+import com.pttkpm.warehouse.WarehouseScenarios as Warehouse
 
-// TC_097: Nhập ghi chú cho phiếu xuất kho (#export-notes)
-// Phan he: Xuất kho & Bán hàng | Do uu tien: P2
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/exports')
-WebUI.waitForElementPresent(WebUIHelper.xpath("//table"), 10)
-ExportKeywords.exportExcel()
-WebUI.delay(2)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    List<String> imeis = Warehouse.stock(1)
+    AuthKeywords.navigateTo('/exports')
+    String code = Data.generateRandomCode('SO')
+    String notes = 'Ghi chú xuất ' + code
+    Warehouse.exportForm(code, imeis.join('\n'), Warehouse.CUSTOMER, notes)
+    UI.observePost('/exports')
+    UI.submit('export-code')
+    UI.saved(code, Warehouse.CUSTOMER, '1', '20.000.000 đ')
+    assert UI.postedData().notes == notes
+} finally {
+    WebUI.closeBrowser()
+}

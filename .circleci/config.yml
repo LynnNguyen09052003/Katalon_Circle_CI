@@ -1,180 +1,171 @@
 version: 2.1
 
-# ==============================================================================
-# CIRCLECI CI/CD PIPELINE - PTTKPM PHONE WAREHOUSE MANAGEMENT SYSTEM
-# ==============================================================================
-
 executors:
   node-executor:
     docker:
-      - image: cimg/node:18.17.1
+      - image: &node-image cimg/node:24.22.0
+
+  backend-executor:
+    docker:
+      - image: *node-image
+      - image: &mysql-image cimg/mysql:8.0
         environment:
-          PORT: 3002
-          DB_HOST: 127.0.0.1
-          DB_PORT: 3306
-          DB_NAME: pttkpm_rebuild
-          DB_USER: root
-          DB_PASS: ""
-      - image: cimg/mysql:8.0
-        environment:
-          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
-          MYSQL_DATABASE: pttkpm_rebuild
+          MYSQL_ROOT_PASSWORD: &ci-db-password pttkpm-ci-only
           MYSQL_ROOT_HOST: "%"
+    environment: &ci-db
+      DB_HOST: "127.0.0.1"
+      DB_PORT: "3306"
+      DB_NAME: pttkpm_rebuild
+      DB_USER: root
+      DB_PASS: *ci-db-password
 
   machine-executor:
     machine:
       image: ubuntu-2204:current
-    environment:
-      PORT: 3002
-      DB_HOST: 127.0.0.1
-      DB_PORT: 3306
-      DB_NAME: pttkpm_rebuild
-      DB_USER: root
-      DB_PASS: ""
+    environment: *ci-db
 
-jobs:
-  # ----------------------------------------------------------------------------
-  # JOB 1: Kiểm thử Backend & Database
-  # ----------------------------------------------------------------------------
-  test-backend:
-    executor: node-executor
+commands:
+  initialize-test-database:
     steps:
-      - checkout
       - run:
-          name: "Cài đặt MySQL Client"
+          name: Cài MySQL Client
           command: |
-            sudo apt-get update && sudo apt-get install -y default-mysql-client
+            sudo apt-get update
+            sudo apt-get install -y default-mysql-client
       - run:
-          name: "Chờ MySQL Server sẵn sàng & Nạp CSDL"
+          name: Chờ MySQL và nạp dữ liệu kiểm thử
           command: |
-            for i in $(seq 1 30); do
-              if mysqladmin ping -h 127.0.0.1 -u root --silent 2>/dev/null; then
-                echo "MySQL is ready"
-                break
+            export MYSQL_PWD="$DB_PASS"
+            mysql_ci() {
+              mysql --protocol=TCP --host="$DB_HOST" --port="$DB_PORT" \
+                --user="$DB_USER" --connect-timeout=3 --default-character-set=utf8mb4 "$@"
+            }
+
+            for attempt in $(seq 1 60); do
+              if mysql_ci --batch --skip-column-names -e 'SELECT 1' >/dev/null 2>&1; then
+                mysql_ci < database/rebuild_schema.sql
+                mysql_ci < database/rebuild_seed.sql
+                mysql_ci --database="$DB_NAME" --batch --skip-column-names -e 'SELECT COUNT(*) FROM accounts'
+                exit 0
               fi
-              echo "Waiting for MySQL... ($i/30)"
               sleep 2
             done
-            mysql -h 127.0.0.1 -u root pttkpm_rebuild < database/rebuild_schema.sql
-            mysql -h 127.0.0.1 -u root pttkpm_rebuild < database/rebuild_seed.sql
+
+            echo "MySQL không sẵn sàng tại $DB_HOST:$DB_PORT" >&2
+            mysql_ci -e 'SELECT 1' >&2 || true
+            exit 1
+
+jobs:
+  test-backend:
+    executor: backend-executor
+    steps:
+      - checkout
+      - initialize-test-database
       - run:
-          name: "Cài đặt Dependencies & Chạy Jest Unit/Integration Tests"
+          name: Chạy Jest backend với MySQL
           command: |
             cd server
-            npm ci || npm install
+            npm ci
             npm test
 
-  # ----------------------------------------------------------------------------
-  # JOB 2: Build & Kiểm tra Frontend React Client
-  # ----------------------------------------------------------------------------
   build-frontend:
     executor: node-executor
     steps:
       - checkout
       - restore_cache:
           keys:
-            - v1-frontend-deps-{{ checksum "web_client/package-lock.json" }}
-            - v1-frontend-deps-
+            - npm-frontend-v2-{{ checksum "web_client/package-lock.json" }}
       - run:
-          name: "Cài đặt Dependencies Frontend"
-          command: |
-            cd web_client
-            npm ci || npm install
+          name: Cài dependencies frontend
+          command: npm ci --prefix web_client
       - save_cache:
+          key: npm-frontend-v2-{{ checksum "web_client/package-lock.json" }}
           paths:
-            - web_client/node_modules
-          key: v1-frontend-deps-{{ checksum "web_client/package-lock.json" }}
+            - ~/.npm
       - run:
-          name: "Build Production Bundle"
+          name: Kiểm thử và build frontend
           command: |
             cd web_client
-            CI=false npm run build
+            CI=true npm test -- --watchAll=false --runInBand
+            CI=true npm run build
+      - persist_to_workspace:
+          root: .
+          paths:
+            - web_client/build
 
-  # ----------------------------------------------------------------------------
-  # JOB 3: E2E Automation Testing với Katalon Studio (Full 170 Test Cases)
-  # ----------------------------------------------------------------------------
   katalon-e2e-testing:
     executor: machine-executor
     steps:
       - checkout
+      - attach_workspace:
+          at: .
       - run:
-          name: "Khởi động MySQL Container trên Host"
+          name: Kiểm tra cấu hình Katalon
+          command: ': "${KATALON_API_KEY:?Cần đặt KATALON_API_KEY trong CircleCI Project Settings}"'
+      - run:
+          name: Khởi động MySQL riêng cho Katalon
           command: |
-            docker run -d --name mysql-server --net=host \
-              -e MYSQL_ALLOW_EMPTY_PASSWORD=yes \
-              -e MYSQL_DATABASE=pttkpm_rebuild \
-              mysql:8.0
-            sudo apt-get update && sudo apt-get install -y default-mysql-client
-            for i in $(seq 1 30); do
-              if mysqladmin ping -h 127.0.0.1 -u root --silent 2>/dev/null; then
-                echo "MySQL is ready"
-                break
+            mkdir -p /tmp/pttkpm-ci/reports
+            docker run -d --name pttkpm-mysql \
+              -p 127.0.0.1:3306:3306 \
+              -e MYSQL_ROOT_PASSWORD="$DB_PASS" \
+              -e MYSQL_ROOT_HOST="%" \
+              "$MYSQL_IMAGE"
+          environment:
+            MYSQL_IMAGE: *mysql-image
+      - initialize-test-database
+      - run:
+          name: Khởi động backend và bản build frontend trên cổng 3000
+          command: |
+            docker run -d --name pttkpm-app --network host \
+              --user "$(id -u):$(id -g)" \
+              -e HOME=/tmp -e PORT=3000 -e NODE_ENV=production \
+              -e DB_HOST -e DB_PORT -e DB_NAME -e DB_USER -e DB_PASS \
+              -v "$PWD:/project" -w /project/server \
+              "$NODE_IMAGE" bash -ec 'npm ci --omit=dev && exec node index.js'
+
+            for attempt in $(seq 1 90); do
+              if curl --fail --silent --max-time 3 http://localhost:3000/api/health >/dev/null \
+                && curl --fail --silent --max-time 3 http://localhost:3000/login >/dev/null; then
+                exit 0
               fi
-              echo "Waiting for MySQL... ($i/30)"
-              sleep 3
+              sleep 2
             done
-            mysql -h 127.0.0.1 -u root pttkpm_rebuild < database/rebuild_schema.sql
-            mysql -h 127.0.0.1 -u root pttkpm_rebuild < database/rebuild_seed.sql
+
+            echo "Ứng dụng không sẵn sàng trên cổng 3000" >&2
+            exit 1
+          environment:
+            NODE_IMAGE: *node-image
       - run:
-          name: "Cài đặt & Khởi động Backend Server (Port 3002)"
+          name: Chạy suite Katalon 180 test case
           command: |
-            cd server
-            npm ci || npm install
-            nohup npm start > ../backend.log 2>&1 &
-            sleep 5
-            curl -I http://localhost:3002/api/health || true
+            docker run --rm --network host --shm-size=2g \
+              -e KATALON_USER_ID="$(id -u)" \
+              -v "$PWD/katalon_pttkpm:/tmp/project" \
+              -v "/tmp/pttkpm-ci/reports:/tmp/project/Reports" \
+              katalonstudio/katalon:11-latest \
+              katalonc.sh \
+              -projectPath=/tmp/project/PTTKPM_PhoneWarehouse.prj \
+              -executionProfile=default \
+              -testSuitePath="Test Suites/TS_Full_180_SystemSuite" \
+              -browserType="Chrome (headless)" -retry=0 \
+              -apiKey="$KATALON_API_KEY" 2>&1 | tee /tmp/pttkpm-ci/katalon.log
       - run:
-          name: "Cài đặt & Khởi động Frontend Web Client (Port 3000)"
+          name: Lưu log backend và MySQL
+          when: always
           command: |
-            cd web_client
-            npm ci || npm install
-            BROWSER=none nohup npm start > ../frontend.log 2>&1 &
-            # Chờ Frontend Web Server phản hồi 200 OK
-            for i in $(seq 1 30); do
-              if curl -s http://localhost:3000 > /dev/null; then
-                echo "Frontend is ready at http://localhost:3000"
-                break
-              fi
-              echo "Waiting for frontend..."
-              sleep 3
-            done
-      - run:
-          name: "Thực thi Katalon Studio Test Suite bằng Docker Container"
-          command: |
-            mkdir -p /tmp/katalon-reports
-            if [ -n "$KATALON_API_KEY" ]; then
-              echo "Running Katalon Suite with API Key..."
-              docker run --rm --net=host \
-                -v "$(pwd)/katalon_pttkpm:/katalon/katalon/source" \
-                -v "/tmp/katalon-reports:/katalon/katalon/report" \
-                katalonstudio/katalon:latest \
-                katalonc.sh -noSplash -runMode=console \
-                -projectPath="/katalon/katalon/source/PTTKPM_PhoneWarehouse.prj" \
-                -retry=0 \
-                -testSuitePath="Test Suites/TS_Full_170_SystemSuite" \
-                -browserType="Chrome (headless)" \
-                -apiKey="$KATALON_API_KEY"
-            else
-              echo "KATALON_API_KEY is not set in CircleCI environment variables."
-              echo "To run live Katalon Studio CLI on Cloud CI, please add KATALON_API_KEY to CircleCI Project Settings."
-              echo "Copying comprehensive 170 Test Cases summary report for CircleCI Artifacts..."
-              cp "$(pwd)/katalon_pttkpm/katalon_summary_report.html" /tmp/katalon-reports/katalon_summary_report.html
+            mkdir -p /tmp/pttkpm-ci
+            if docker container inspect pttkpm-app >/dev/null 2>&1; then
+              docker logs pttkpm-app > /tmp/pttkpm-ci/backend.log 2>&1
+            fi
+            if docker container inspect pttkpm-mysql >/dev/null 2>&1; then
+              docker logs pttkpm-mysql > /tmp/pttkpm-ci/mysql.log 2>&1
             fi
       - store_artifacts:
-          path: /tmp/katalon-reports
-          destination: katalon-test-reports
-      - store_artifacts:
-          path: backend.log
-          destination: backend-log
-      - store_artifacts:
-          path: frontend.log
-          destination: frontend-log
+          path: /tmp/pttkpm-ci
+          destination: katalon-ci
 
-# ==============================================================================
-# WORKFLOWS PIPELINE
-# ==============================================================================
 workflows:
-  version: 2
   build_test_and_deploy:
     jobs:
       - test-backend

@@ -1,18 +1,17 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.partners.PartnerKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_108: Tạo Khách hàng khi để trống Tên khách hàng
-// Phan he: Khách hàng | Do uu tien: P2
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/customers')
-PartnerKeywords.addCustomer('', '', '', '')
-WebUI.delay(1)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/customers')
+    String code = Data.generateRandomCode('CUSTOMER')
+    String name = 'Kiểm thử ' + code
+    UI.fill(['customer-code': code, 'customer-name': '', 'customer-phone': Data.generateRandomPhone(), 'customer-email': Data.generateRandomEmail('customer')])
+    UI.submit('customer-code')
+    UI.rejected('Missing required fields: fullName')
+    UI.rowMissing(code)
+} finally {
+    WebUI.closeBrowser()
+}

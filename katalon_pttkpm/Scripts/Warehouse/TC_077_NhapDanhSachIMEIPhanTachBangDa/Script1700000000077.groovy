@@ -1,21 +1,17 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.warehouse.WarehouseKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
+import com.pttkpm.warehouse.WarehouseScenarios as Warehouse
 
-// TC_077: Nhập danh sách IMEI phân tách bằng dấu phẩy
-// Phan he: Nhập kho & IMEI | Do uu tien: P2
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/imports')
-String code = DataGenerator.generateRandomCode('IMP')
-WarehouseKeywords.fillImportHeader(code, null, 'Ghi chu nhap kho test')
-WarehouseKeywords.fillImportLine(0, '15000000', DataGenerator.generateIMEIList(2))
-WarehouseKeywords.submitImport()
-WebUI.delay(2)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/imports')
+    String code = Data.generateRandomCode('PO')
+    String imeis = Data.generateIMEIList(3).replace('\n', ',')
+    Warehouse.importForm(code, imeis, '15000000', Warehouse.SUPPLIER, Warehouse.VARIANT, '')
+    UI.submit('import-code')
+    UI.saved(code, '3')
+} finally {
+    WebUI.closeBrowser()
+}

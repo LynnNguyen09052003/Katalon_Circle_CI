@@ -1,13 +1,17 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
+import com.pttkpm.common.ScenarioUI as UI
+import internal.GlobalVariable
 
-// TC_009: Kiểm tra trạng thái nút submit khi đang xác thực
-// Phan he: Xác thực & Điều hướng | Do uu tien: P3
-
-AuthKeywords.submitLoginForm('admin', '123456')
-
-WebUI.closeBrowser()
+try {
+    WebUI.openBrowser('')
+    AuthKeywords.navigateTo('/login')
+    UI.fill([username: GlobalVariable.ADMIN_USER, password: GlobalVariable.ADMIN_PASS])
+    UI.pauseLoginResponse()
+    UI.submit('username')
+    assert !UI.element(UI.button('Đang xác thực...')).enabled
+    UI.js('window.resumeScenarioLogin()')
+    UI.route('/dashboard')
+} finally {
+    WebUI.closeBrowser()
+}

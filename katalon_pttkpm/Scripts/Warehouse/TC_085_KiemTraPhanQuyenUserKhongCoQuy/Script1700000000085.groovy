@@ -1,17 +1,14 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.warehouse.WarehouseKeywords
+import com.pttkpm.common.ScenarioUI as UI
+import internal.GlobalVariable
 
-// TC_085: Kiểm tra phân quyền: User không có quyền nhập kho
-// Phan he: Nhập kho & IMEI | Do uu tien: P1
-
-AuthKeywords.loginWith('sales01', '123456')
-AuthKeywords.navigateTo('/imports')
-WebUI.delay(1)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginWith('cskh01', GlobalVariable.ADMIN_PASS)
+    UI.visible("//div[contains(@class,'shell-user-chip') and contains(.,'Nhân viên CSKH')]")
+    AuthKeywords.navigateTo('/imports')
+    UI.route('/dashboard')
+    assert !UI.js("return document.getElementById('import-code')")
+} finally {
+    WebUI.closeBrowser()
+}

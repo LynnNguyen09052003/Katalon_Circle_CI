@@ -1,18 +1,18 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.warehouse.WarehouseKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
+import com.pttkpm.warehouse.WarehouseScenarios as Warehouse
 
-// TC_072: Tạo phiếu nhập khi chưa chọn Biến thể nhập
-// Phan he: Nhập kho & IMEI | Do uu tien: P2
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/imports')
-WarehouseKeywords.submitImport()
-WebUI.delay(1)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/imports')
+    String code = Data.generateRandomCode('PO')
+    String imei = Data.generateRandomIMEI()
+    Warehouse.importForm(code, imei, '15000000', Warehouse.SUPPLIER, null, '')
+    UI.submit('import-code')
+    UI.rejected('Variant not found')
+    UI.rowMissing(code)
+} finally {
+    WebUI.closeBrowser()
+}

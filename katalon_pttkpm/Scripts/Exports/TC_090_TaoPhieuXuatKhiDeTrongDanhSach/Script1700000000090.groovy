@@ -1,18 +1,18 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.exports.ExportKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
+import com.pttkpm.warehouse.WarehouseScenarios as Warehouse
 
-// TC_090: Tạo phiếu xuất khi để trống danh sách IMEI xuất
-// Phan he: Xuất kho & Bán hàng | Do uu tien: P2
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/exports')
-ExportKeywords.submitExport()
-WebUI.delay(1)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    List<String> imeis = Warehouse.stock(1)
+    AuthKeywords.navigateTo('/exports')
+    String code = Data.generateRandomCode('SO')
+    Warehouse.exportForm(code, '', Warehouse.CUSTOMER, '')
+    UI.submit('export-code')
+    UI.rejected('at least one IMEI')
+    UI.rowMissing(code)
+} finally {
+    WebUI.closeBrowser()
+}

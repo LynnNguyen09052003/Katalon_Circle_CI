@@ -1,19 +1,21 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.attributes.AttributeKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_025: Chỉnh sửa thông tin tên thuộc tính
-// Phan he: Thuộc tính sản phẩm | Do uu tien: P1
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/attributes')
-AttributeKeywords.selectAttributeType('Thương hiệu')
-AttributeKeywords.updateTextAttribute('Apple', 'Apple Global')
-WebUI.delay(2)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/attributes')
+    String code = Data.generateRandomCode('AT')
+    String name = 'Thuộc tính ' + code
+    UI.select('attribute-type', 'Thương hiệu')
+    UI.fill(['attribute-code': code, 'attribute-name': name])
+    UI.submit('attribute-code')
+    UI.saved(code, name, 'Đang hoạt động')
+    UI.click(UI.action('Sửa ' + code))
+    UI.fill(['attribute-name': 'Tên mới ' + code])
+    UI.submit('attribute-code')
+    UI.saved(code, 'Tên mới ' + code)
+} finally {
+    WebUI.closeBrowser()
+}

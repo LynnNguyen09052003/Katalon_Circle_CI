@@ -1,19 +1,22 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.warehouse.WarehouseKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
+import com.pttkpm.warehouse.WarehouseScenarios as Warehouse
 
-// TC_084: Tạo phiếu nhập với ngày đặt và ngày nhận tùy chỉnh
-// Phan he: Nhập kho & IMEI | Do uu tien: P2
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/imports')
-WebUI.waitForElementPresent(WebUIHelper.xpath("//table"), 10)
-WebUI.click(WebUIHelper.xpath("//button[normalize-space(.)='Xuất Excel']"))
-WebUI.delay(2)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/imports')
+    String code = Data.generateRandomCode('PO')
+    String imei = Data.generateRandomIMEI()
+    Warehouse.importForm(code, imei, '15000000', Warehouse.SUPPLIER, Warehouse.VARIANT, '')
+    UI.date('import-ordered-at', '2026-03-18T09:30')
+    UI.date('import-received-at', '2026-03-18T10:45')
+    UI.observePost('/imports')
+    UI.submit('import-code')
+    UI.saved(code, '18/03/2026 10:45')
+    assert UI.postedData().orderedAt != UI.postedData().receivedAt
+    assert UI.dateDisplay(UI.postedData().orderedAt as String) == '18/03/2026 09:30'
+} finally {
+    WebUI.closeBrowser()
+}

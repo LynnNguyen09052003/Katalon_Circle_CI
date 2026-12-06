@@ -102,4 +102,11 @@
       <testCaseId>Test Cases/Customers/TC_118_XuatDanhSachKhachHangRaFileExc</testCaseId>
       <usingDataBindingAtTestSuiteLevel>true</usingDataBindingAtTestSuiteLevel>
    </testCaseLink>
+   <testCaseLink>
+      <guid>b1c2d3e4-0175-4000-8000-000000000175</guid>
+      <isReuseDriver>false</isReuseDriver>
+      <isRun>true</isRun>
+      <testCaseId>Test Cases/Customers/TC_175_KiemTraDinhDangSoDienThoaiKhachHang</testCaseId>
+      <usingDataBindingAtTestSuiteLevel>true</usingDataBindingAtTestSuiteLevel>
+   </testCaseLink>
 </TestSuiteEntity>

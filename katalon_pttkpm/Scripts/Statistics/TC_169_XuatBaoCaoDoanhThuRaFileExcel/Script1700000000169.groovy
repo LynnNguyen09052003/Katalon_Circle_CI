@@ -1,18 +1,12 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.statistics.StatisticsKeywords
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_169: Xuất Báo cáo Doanh thu ra file Excel
-// Phan he: Báo cáo Thống kê & Dashboard | Do uu tien: P2
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/statistics')
-StatisticsKeywords.exportRevenueExcel()
-WebUI.delay(2)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/statistics')
+    UI.rowHas('08/03/2026')
+    UI.exportWorkbook(UI.button('Xuất doanh thu Excel'), 'bao-cao-doanh-thu')
+} finally {
+    WebUI.closeBrowser()
+}

@@ -1,20 +1,13 @@
 package com.pttkpm.auth
 
 import com.kms.katalon.core.annotation.Keyword
-import com.kms.katalon.core.testobject.ConditionType
-import com.kms.katalon.core.testobject.TestObject
+import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.driver.DriverFactory
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
 import internal.GlobalVariable
-import com.pttkpm.common.WebUIHelper
+import com.pttkpm.common.ScenarioUI as UI
 
 public class AuthKeywords {
-
-    private static TestObject getObjectByXPath(String xpath) {
-        TestObject to = new TestObject()
-        to.addProperty("xpath", ConditionType.EQUALS, xpath)
-        return to
-    }
 
     /**
      * Khởi động trình duyệt và đăng nhập với tài khoản Quản trị viên (Admin)
@@ -30,32 +23,24 @@ public class AuthKeywords {
     @Keyword
     public static void loginWith(String username, String password) {
         submitLoginForm(username, password)
-        WebUI.waitForElementPresent(getObjectByXPath("//header[contains(@class,'shell-topbar')]"), GlobalVariable.DEFAULT_TIMEOUT)
-        WebUI.verifyMatch(WebUI.getUrl(), '.*/dashboard.*', true)
+        UI.visible("//header[contains(@class,'shell-topbar')]")
+        UI.route('/dashboard')
     }
 
     /**
-     * Gửi form đăng nhập nhưng KHÔNG yêu cầu thành công (dùng cho test sai mật khẩu, bỏ trống...)
+     * Gửi form đăng nhập
      */
     @Keyword
     public static void submitLoginForm(String username, String password) {
         try {
             DriverFactory.getWebDriver()
         } catch (Exception e) {
-            WebUI.openBrowser('')
-            WebUI.maximizeWindow()
+            WebUI.openBrowser('', FailureHandling.STOP_ON_FAILURE)
         }
 
-        WebUI.navigateToUrl(GlobalVariable.BASE_URL + '/login')
-        WebUI.waitForPageLoad(GlobalVariable.DEFAULT_TIMEOUT)
-
-        TestObject txtUsername = getObjectByXPath("//input[@id='username']")
-        TestObject txtPassword = getObjectByXPath("//input[@id='password']")
-        TestObject btnSubmit = getObjectByXPath("//button[@type='submit' and contains(., 'Vào hệ thống')]")
-
-        WebUIHelper.clearAndSetText(txtUsername, username)
-        WebUIHelper.clearAndSetText(txtPassword, password)
-        WebUI.click(btnSubmit)
+        navigateTo('/login')
+        UI.fill([username: username, password: password])
+        UI.submit('username')
     }
 
     /**
@@ -63,19 +48,15 @@ public class AuthKeywords {
      */
     @Keyword
     public static void logout() {
-        TestObject btnLogout = getObjectByXPath("//header//button[contains(text(), 'Đăng xuất')]")
-        if (WebUI.verifyElementPresent(btnLogout, 5, com.kms.katalon.core.model.FailureHandling.OPTIONAL)) {
-            WebUI.click(btnLogout)
-            WebUI.waitForPageLoad(5)
-        }
+        UI.click("//header" + UI.button('Đăng xuất'))
+        UI.route('/login')
     }
 
     /**
-     * Điều hướng nhanh đến phân hệ theo path (ví dụ: '/employees', '/imports')
+     * Điều hướng nhanh đến phân hệ theo path
      */
     @Keyword
     public static void navigateTo(String path) {
-        WebUI.navigateToUrl(GlobalVariable.BASE_URL + path)
-        WebUIHelper.waitForPageReady(GlobalVariable.DEFAULT_TIMEOUT)
+        WebUI.navigateToUrl(GlobalVariable.BASE_URL + path, FailureHandling.STOP_ON_FAILURE)
     }
 }

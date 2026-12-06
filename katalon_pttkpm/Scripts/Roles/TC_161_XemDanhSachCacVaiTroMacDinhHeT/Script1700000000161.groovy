@@ -1,17 +1,15 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.roles.RoleKeywords
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_161: Xem danh sách các Vai trò mặc định hệ thống
-// Phan he: Vai trò & Phân quyền | Do uu tien: P1
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/roles')
-WebUI.waitForElementPresent(WebUIHelper.xpath("//table"), 10)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/roles')
+    UI.rowHas('admin', 'Quản trị viên')
+    UI.rowHas('warehouse_manager', 'Quản lý kho')
+    UI.rowHas('sales_staff', 'Nhân viên bán hàng')
+    UI.rowHas('customer_service', 'Nhân viên CSKH')
+    UI.rowHas('accountant', 'Kế toán')
+} finally {
+    WebUI.closeBrowser()
+}

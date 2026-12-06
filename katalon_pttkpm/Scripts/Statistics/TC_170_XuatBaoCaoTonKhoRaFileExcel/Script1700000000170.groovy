@@ -1,18 +1,12 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.statistics.StatisticsKeywords
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_170: Xuất Báo cáo Tồn kho ra file Excel
-// Phan he: Báo cáo Thống kê & Dashboard | Do uu tien: P2
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/statistics')
-StatisticsKeywords.exportInventoryExcel()
-WebUI.delay(2)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/statistics')
+    UI.rowHas('IP14PM-8-256-BLACK')
+    UI.exportWorkbook(UI.button('Xuất tồn kho Excel'), 'bao-cao-ton-kho')
+} finally {
+    WebUI.closeBrowser()
+}

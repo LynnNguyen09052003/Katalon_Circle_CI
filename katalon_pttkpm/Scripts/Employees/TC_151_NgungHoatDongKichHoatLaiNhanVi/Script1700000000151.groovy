@@ -1,19 +1,20 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.employees.EmployeeKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_151: Ngưng hoạt động / Kích hoạt lại Nhân viên
-// Phan he: Nhân viên | Do uu tien: P1
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/employees')
-EmployeeKeywords.toggleEmployeeStatus('EMP002')
-WebUI.delay(1)
-EmployeeKeywords.toggleEmployeeStatus('EMP002')
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/employees')
+    String code = Data.generateRandomCode('EMPLOYEE')
+    String name = 'Kiểm thử ' + code
+    UI.fill(['employee-code': code, 'employee-full-name': name, 'employee-phone': Data.generateRandomPhone(), 'employee-email': Data.generateRandomEmail('employee')])
+    UI.submit('employee-code')
+    UI.saved(code, name)
+    UI.click(UI.action('Ngưng ' + code))
+    UI.rowHas(code, 'Ngưng hoạt động')
+    UI.click(UI.action('Kích hoạt ' + code))
+    UI.rowHas(code, 'Đang hoạt động')
+} finally {
+    WebUI.closeBrowser()
+}

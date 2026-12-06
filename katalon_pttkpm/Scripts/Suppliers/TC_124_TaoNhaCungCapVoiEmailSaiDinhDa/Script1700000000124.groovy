@@ -1,18 +1,17 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.partners.PartnerKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_124: Tạo Nhà cung cấp với Email sai định dạng
-// Phan he: Nhà cung cấp | Do uu tien: P2
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/suppliers')
-PartnerKeywords.addSupplier('', '', '', '')
-WebUI.delay(1)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/suppliers')
+    String code = Data.generateRandomCode('SUPPLIER')
+    String name = 'Kiểm thử ' + code
+    UI.fill(['supplier-code': code, 'supplier-name': name, 'supplier-phone': Data.generateRandomPhone(), 'supplier-email': 'invalid-email'])
+    UI.submit('supplier-code')
+    UI.invalidFieldOrRejected('supplier-email')
+    UI.rowMissing(code)
+} finally {
+    WebUI.closeBrowser()
+}

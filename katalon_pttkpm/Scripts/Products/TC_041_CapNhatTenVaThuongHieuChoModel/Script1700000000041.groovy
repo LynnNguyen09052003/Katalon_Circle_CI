@@ -1,18 +1,21 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.products.ProductKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_041: Cập nhật tên và thương hiệu cho Model sản phẩm
-// Phan he: Model sản phẩm | Do uu tien: P1
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/products')
-ProductKeywords.updateModelName('IP15PM', 'iPhone 15 Pro Max Pro')
-WebUI.delay(2)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/products')
+    String code = Data.generateRandomCode('MDL')
+    UI.modelForm(code, 'Model ' + code, '', 'Apple')
+    UI.submit('product-model-code')
+    UI.saved(code, 'Model ' + code)
+    UI.click(UI.action('Sửa model ' + code))
+    assert UI.element(UI.byId('product-model-name')).getAttribute('value') == 'Model ' + code
+    UI.fill(['product-model-name': 'Model mới ' + code])
+    UI.select('product-brand', 'Samsung')
+    UI.submit('product-model-code')
+    UI.saved(code, 'Model mới ' + code, 'Samsung')
+} finally {
+    WebUI.closeBrowser()
+}

@@ -1,21 +1,20 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.warehouse.WarehouseKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
+import com.pttkpm.warehouse.WarehouseScenarios as Warehouse
 
-// TC_079: Nhập ghi chú cho phiếu nhập kho
-// Phan he: Nhập kho & IMEI | Do uu tien: P2
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/imports')
-String code = DataGenerator.generateRandomCode('IMP')
-WarehouseKeywords.fillImportHeader(code, null, 'Ghi chu nhap kho test')
-WarehouseKeywords.fillImportLine(0, '15000000', DataGenerator.generateIMEIList(2))
-WarehouseKeywords.submitImport()
-WebUI.delay(2)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/imports')
+    String code = Data.generateRandomCode('PO')
+    String imei = Data.generateRandomIMEI()
+    String notes = 'Ghi chú nhập ' + code
+    Warehouse.importForm(code, imei, '15000000', Warehouse.SUPPLIER, Warehouse.VARIANT, notes)
+    UI.observePost('/imports')
+    UI.submit('import-code')
+    UI.saved(code, '1')
+    assert UI.postedData().notes == notes
+} finally {
+    WebUI.closeBrowser()
+}

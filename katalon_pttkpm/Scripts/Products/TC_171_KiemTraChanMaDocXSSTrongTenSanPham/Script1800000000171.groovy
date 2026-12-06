@@ -1,19 +1,19 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import com.kms.katalon.core.util.KeywordUtil
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.products.ProductKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_171: Kiểm tra tính năng lọc mã độc XSS trong tên model sản phẩm
-// Phan he: Products | Trang thai mong doi: FAILED (Phat hien khuyet diem phan mem)
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/products')
-WebUI.delay(1)
-
-// Ghi nhan ket qua that bai co chu dich de bao cao Defect
-KeywordUtil.markFailed("FAILED [Defect]: He thong chua co co che sanitize chuoi ma doc <script>alert('XSS')</script> khi luu vao CSDL (Loi bao mat Stored XSS).")
-
-AuthKeywords.logout()
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/products')
+    String code = Data.generateRandomCode('MDL')
+    String markup = '<em data-qa=pttkpm-marker>Model</em>'
+    UI.modelForm(code, markup, '', 'Apple')
+    UI.submit('product-model-code')
+    UI.saved(code)
+    WebUI.refresh()
+    assert UI.element(UI.row(code)).text.contains('Model')
+    assert !UI.js("return document.querySelector('[data-qa=pttkpm-marker]')")
+} finally {
+    WebUI.closeBrowser()
+}

@@ -1,18 +1,17 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.accounts.AccountKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_154: Tạo Tài khoản khi chưa chọn Nhân viên liên kết
-// Phan he: Tài khoản | Do uu tien: P2
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/accounts')
-AccountKeywords.createAccount('', '')
-WebUI.delay(1)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/accounts')
+    String username = Data.generateRandomCode('user')
+    UI.fill(['account-username': username, 'account-password': 'Abc@12345'])
+    UI.select('account-role', 'Nhân viên bán hàng')
+    UI.submit('account-username')
+    UI.rejected('Employee not found')
+    UI.rowMissing(username)
+} finally {
+    WebUI.closeBrowser()
+}

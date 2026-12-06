@@ -1,17 +1,19 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.products.ProductKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_048: Kiểm tra danh sách dropdown Hệ điều hành đồng bộ từ Module Thuộc tính
-// Phan he: Model sản phẩm | Do uu tien: P2
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/products')
-WebUI.waitForElementPresent(WebUIHelper.byId('product-os'), 5)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/attributes')
+    String code = Data.generateRandomCode('AT')
+    String name = 'Thuộc tính ' + code
+    UI.select('attribute-type', 'Hệ điều hành')
+    UI.fill(['attribute-code': code, 'attribute-name': name])
+    UI.submit('attribute-code')
+    UI.saved(code, name)
+    AuthKeywords.navigateTo('/products')
+    UI.select('product-os', name)
+} finally {
+    WebUI.closeBrowser()
+}

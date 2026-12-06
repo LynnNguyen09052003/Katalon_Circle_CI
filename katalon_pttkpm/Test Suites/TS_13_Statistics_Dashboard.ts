@@ -39,4 +39,11 @@
       <testCaseId>Test Cases/Statistics/TC_170_XuatBaoCaoTonKhoRaFileExcel</testCaseId>
       <usingDataBindingAtTestSuiteLevel>true</usingDataBindingAtTestSuiteLevel>
    </testCaseLink>
+   <testCaseLink>
+      <guid>b1c2d3e4-0177-4000-8000-000000000177</guid>
+      <isReuseDriver>false</isReuseDriver>
+      <isRun>true</isRun>
+      <testCaseId>Test Cases/Statistics/TC_177_KiemTraLogicTuNgayNhoHonDenNgayThongKe</testCaseId>
+      <usingDataBindingAtTestSuiteLevel>true</usingDataBindingAtTestSuiteLevel>
+   </testCaseLink>
 </TestSuiteEntity>

@@ -1,14 +1,12 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
+import com.pttkpm.common.ScenarioUI as UI
+import internal.GlobalVariable
 
-// TC_002: Đăng nhập thành công với tài khoản Quản lý kho
-// Phan he: Xác thực & Điều hướng | Do uu tien: P1
-
-AuthKeywords.loginWith('warehouse01', '123456')
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginWith(GlobalVariable.WAREHOUSE_USER, GlobalVariable.ADMIN_PASS)
+    UI.visible("//div[contains(@class,'shell-user-chip') and contains(.,'Quản lý kho')]")
+    UI.route('/dashboard')
+} finally {
+    WebUI.closeBrowser()
+}

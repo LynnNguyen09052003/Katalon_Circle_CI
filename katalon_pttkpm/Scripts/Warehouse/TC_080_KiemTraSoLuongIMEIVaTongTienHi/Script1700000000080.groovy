@@ -1,19 +1,16 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.warehouse.WarehouseKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
+import com.pttkpm.warehouse.WarehouseScenarios as Warehouse
 
-// TC_080: Kiểm tra số lượng IMEI và Tổng tiền hiển thị trên bảng
-// Phan he: Nhập kho & IMEI | Do uu tien: P1
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/imports')
-WebUI.waitForElementPresent(WebUIHelper.xpath("//table"), 10)
-WebUI.click(WebUIHelper.xpath("//button[normalize-space(.)='Xuất Excel']"))
-WebUI.delay(2)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/imports')
+    String code = Data.generateRandomCode('PO')
+    Warehouse.importForm(code, Data.generateIMEIList(4), '15000000', Warehouse.SUPPLIER, Warehouse.VARIANT, '')
+    UI.submit('import-code')
+    UI.saved(code, '4', '60.000.000 đ')
+} finally {
+    WebUI.closeBrowser()
+}

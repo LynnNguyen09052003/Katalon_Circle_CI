@@ -1,19 +1,18 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.warehouse.WarehouseKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
+import com.pttkpm.warehouse.WarehouseScenarios as Warehouse
 
-// TC_076: Nhập IMEI đã tồn tại trong kho (trạng thái in_stock)
-// Phan he: Nhập kho & IMEI | Do uu tien: P1
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/imports')
-String code = DataGenerator.generateRandomCode('IMP')
-WarehouseKeywords.createImport(code, '15000000', '864201060000001\n864201060000001')
-WebUI.delay(1)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/imports')
+    String code = Data.generateRandomCode('PO')
+    String imei = '353123456789002'
+    Warehouse.importForm(code, imei, '15000000', Warehouse.SUPPLIER, Warehouse.VARIANT, '')
+    UI.submit('import-code')
+    UI.rejected('IMEI already exists')
+    UI.rowMissing(code)
+} finally {
+    WebUI.closeBrowser()
+}

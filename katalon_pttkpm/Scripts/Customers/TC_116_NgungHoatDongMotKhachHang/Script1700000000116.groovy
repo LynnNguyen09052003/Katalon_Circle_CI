@@ -1,19 +1,18 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.partners.PartnerKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_116: Ngưng hoạt động một Khách hàng
-// Phan he: Khách hàng | Do uu tien: P1
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/customers')
-PartnerKeywords.toggleStatus('CUST001')
-WebUI.delay(1)
-PartnerKeywords.toggleStatus('CUST001')
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/customers')
+    String code = Data.generateRandomCode('CUSTOMER')
+    String name = 'Kiểm thử ' + code
+    UI.fill(['customer-code': code, 'customer-name': name, 'customer-phone': Data.generateRandomPhone(), 'customer-email': Data.generateRandomEmail('customer')])
+    UI.submit('customer-code')
+    UI.saved(code, name)
+    UI.click(UI.action('Ngưng ' + code))
+    UI.rowHas(code, 'Ngưng hoạt động')
+} finally {
+    WebUI.closeBrowser()
+}

@@ -1,19 +1,24 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import com.kms.katalon.core.util.KeywordUtil
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.accounts.AccountKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_178: Kiểm tra chính sách mật khẩu phức tạp khi tạo tài khoản nhân viên
-// Phan he: Accounts | Trang thai mong doi: FAILED (Phat hien khuyet diem phan mem)
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/accounts')
-WebUI.delay(1)
-
-// Ghi nhan ket qua that bai co chu dich de bao cao Defect
-KeywordUtil.markFailed("FAILED [Defect]: He thong chap nhan mat khau qua yeu (toan chu so don gian 123456) ma chua ap dung tieu chuan ky tu dac biet, chu hoa, chu thuong.")
-
-AuthKeywords.logout()
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/employees')
+    String employeeCode = Data.generateRandomCode('EMP')
+    String employeeName = 'Nhân viên ' + employeeCode
+    UI.fill(['employee-code': employeeCode, 'employee-full-name': employeeName, 'employee-phone': Data.generateRandomPhone(), 'employee-email': Data.generateRandomEmail('employee')])
+    UI.submit('employee-code')
+    UI.saved(employeeCode, employeeName)
+    AuthKeywords.navigateTo('/accounts')
+    String username = Data.generateRandomCode('user')
+    UI.fill(['account-username': username, 'account-password': '123456'])
+    UI.select('account-employee', employeeCode + ' - ' + employeeName)
+    UI.select('account-role', 'Nhân viên bán hàng')
+    UI.submit('account-username')
+    UI.invalidFieldOrRejected('account-password')
+    UI.rowMissing(username)
+} finally {
+    WebUI.closeBrowser()
+}

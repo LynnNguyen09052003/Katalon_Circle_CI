@@ -1,18 +1,20 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.statistics.StatisticsKeywords
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_168: Lọc báo cáo thống kê theo khoảng thời gian tùy chọn
-// Phan he: Báo cáo Thống kê & Dashboard | Do uu tien: P1
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/statistics')
-StatisticsKeywords.applyDateFilter('2026-01-01', '2026-12-31')
-WebUI.delay(2)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/statistics')
+    UI.rowHas('08/03/2026')
+    UI.rowHas('12/03/2026')
+    UI.date('statistics-start-date', '2026-03-08')
+    UI.date('statistics-end-date', '2026-03-08')
+    UI.click("//button[@data-testid='statistics-apply-filter']")
+    UI.visible("//p[contains(.,'Doanh thu đang lọc từ 08/03/2026 đến 08/03/2026')]")
+    UI.rowHas('08/03/2026', '1', '29.990.000 đ')
+    UI.awaitCondition('Revenue outside the selected date range still appears') {
+        !UI.exists(UI.row('12/03/2026'))
+    }
+} finally {
+    WebUI.closeBrowser()
+}

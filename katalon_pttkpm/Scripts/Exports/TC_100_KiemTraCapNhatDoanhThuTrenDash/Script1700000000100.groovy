@@ -1,19 +1,21 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.exports.ExportKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
+import com.pttkpm.warehouse.WarehouseScenarios as Warehouse
 
-// TC_100: Kiểm tra cập nhật doanh thu trên Dashboard sau khi xuất
-// Phan he: Xuất kho & Bán hàng | Do uu tien: P1
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/exports')
-WebUI.waitForElementPresent(WebUIHelper.xpath("//table"), 10)
-ExportKeywords.exportExcel()
-WebUI.delay(2)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/dashboard')
+    long before = UI.dashboardRevenue()
+    List<String> imeis = Warehouse.stock(1)
+    AuthKeywords.navigateTo('/exports')
+    String code = Data.generateRandomCode('SO')
+    Warehouse.exportForm(code, imeis.first(), Warehouse.CUSTOMER, '')
+    UI.submit('export-code')
+    UI.saved(code, '20.000.000 đ')
+    AuthKeywords.navigateTo('/dashboard')
+    assert UI.dashboardRevenue() == before + 20000000L
+} finally {
+    WebUI.closeBrowser()
+}

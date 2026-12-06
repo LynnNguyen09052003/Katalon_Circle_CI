@@ -53,4 +53,11 @@
       <testCaseId>Test Cases/Roles/TC_166_NgungHoatDongKichHoatLaiVaiTro</testCaseId>
       <usingDataBindingAtTestSuiteLevel>true</usingDataBindingAtTestSuiteLevel>
    </testCaseLink>
+   <testCaseLink>
+      <guid>b1c2d3e4-0180-4000-8000-000000000180</guid>
+      <isReuseDriver>false</isReuseDriver>
+      <isRun>true</isRun>
+      <testCaseId>Test Cases/Roles/TC_180_KiemTraChanTruyCapDirectUrlKhongQuyen</testCaseId>
+      <usingDataBindingAtTestSuiteLevel>true</usingDataBindingAtTestSuiteLevel>
+   </testCaseLink>
 </TestSuiteEntity>

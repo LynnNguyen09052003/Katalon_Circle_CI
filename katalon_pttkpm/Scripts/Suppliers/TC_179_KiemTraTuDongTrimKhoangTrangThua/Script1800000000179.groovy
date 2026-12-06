@@ -1,19 +1,18 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import com.kms.katalon.core.util.KeywordUtil
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.partners.PartnerKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_179: Kiểm tra tự động cắt khoảng trắng thừa ở đầu và cuối tên nhà cung cấp
-// Phan he: Suppliers | Trang thai mong doi: FAILED (Phat hien khuyet diem phan mem)
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/partners')
-WebUI.delay(1)
-
-// Ghi nhan ket qua that bai co chu dich de bao cao Defect
-KeywordUtil.markFailed("FAILED [Defect]: Ten nha cung cap nhap co khoang trang dau cuoi ('   Apple   ') khong duoc tu dong trim, lam anh huong den do chinh xac khi tim kiem.")
-
-AuthKeywords.logout()
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/suppliers')
+    String code = Data.generateRandomCode('SUPPLIER')
+    String name = 'Kiểm thử ' + code
+    UI.fill(['supplier-code': code, 'supplier-name': '   ' + name + '   ', 'supplier-phone': Data.generateRandomPhone(), 'supplier-email': Data.generateRandomEmail('supplier')])
+    UI.submit('supplier-code')
+    UI.saved(code, name)
+    WebUI.refresh()
+    assert UI.element(UI.row(code) + '/td[2]').getAttribute('textContent') == name
+} finally {
+    WebUI.closeBrowser()
+}

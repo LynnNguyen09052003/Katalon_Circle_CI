@@ -1,18 +1,22 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.services.ServiceKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
+import com.pttkpm.warehouse.WarehouseScenarios as Warehouse
 
-// TC_137: Tạo phiếu dịch vụ với mã IMEI không hợp lệ
-// Phan he: Dịch vụ & Bảo hành | Do uu tien: P1
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/services')
-WebUI.click(WebUIHelper.primaryButton('Lưu phiếu dịch vụ'))
-WebUI.delay(1)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/services')
+    String code = Data.generateRandomCode('SV')
+    String issue = 'Kiểm tra thiết bị ' + code
+    UI.select('service-imei', '353123456789001')
+    String invalidImei = 'IMEI-KHONG-HOP-LE'
+    assert !new org.openqa.selenium.support.ui.Select(UI.element(UI.byId('service-imei'))).options.any { it.text == invalidImei }
+    UI.select('service-imei', 'Chọn IMEI đã bán')
+    Warehouse.ticketForm(code, null, 'Bảo hành', issue)
+    UI.submit('service-code')
+    UI.rejected('Missing required fields: imei')
+    UI.rowMissing(code)
+} finally {
+    WebUI.closeBrowser()
+}

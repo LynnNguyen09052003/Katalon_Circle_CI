@@ -1,19 +1,16 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.partners.PartnerKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_106: Tạo mới Khách hàng thành công với thông tin hợp lệ
-// Phan he: Khách hàng | Do uu tien: P1
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/customers')
-String code = DataGenerator.generateRandomCode('KH')
-PartnerKeywords.addCustomer(code, 'Khach Hang ' + code, '0987111222', 'khach' + code + '@gmail.com')
-WebUI.verifyEqual(WebUIHelper.verifySuccessBanner(), true, FailureHandling.STOP_ON_FAILURE)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/customers')
+    String code = Data.generateRandomCode('CUSTOMER')
+    String name = 'Kiểm thử ' + code
+    UI.fill(['customer-code': code, 'customer-name': name, 'customer-phone': Data.generateRandomPhone(), 'customer-email': Data.generateRandomEmail('customer')])
+    UI.submit('customer-code')
+    UI.saved(code, name)
+} finally {
+    WebUI.closeBrowser()
+}

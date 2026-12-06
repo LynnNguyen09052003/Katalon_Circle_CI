@@ -67,4 +67,11 @@
       <testCaseId>Test Cases/Accounts/TC_160_KhoaNgungHoatDongMotTaiKhoan</testCaseId>
       <usingDataBindingAtTestSuiteLevel>true</usingDataBindingAtTestSuiteLevel>
    </testCaseLink>
+   <testCaseLink>
+      <guid>b1c2d3e4-0178-4000-8000-000000000178</guid>
+      <isReuseDriver>false</isReuseDriver>
+      <isRun>true</isRun>
+      <testCaseId>Test Cases/Accounts/TC_178_KiemTraChinhSachDoPhucTapMatKhau</testCaseId>
+      <usingDataBindingAtTestSuiteLevel>true</usingDataBindingAtTestSuiteLevel>
+   </testCaseLink>
 </TestSuiteEntity>

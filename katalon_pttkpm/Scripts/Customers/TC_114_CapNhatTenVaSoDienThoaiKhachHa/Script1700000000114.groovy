@@ -1,20 +1,22 @@
-import com.kms.katalon.core.model.FailureHandling
 import com.kms.katalon.core.webui.keyword.WebUiBuiltInKeywords as WebUI
-import internal.GlobalVariable
 import com.pttkpm.auth.AuthKeywords
-import com.pttkpm.common.DataGenerator
-import com.pttkpm.common.WebUIHelper
-import com.pttkpm.partners.PartnerKeywords
+import com.pttkpm.common.DataGenerator as Data
+import com.pttkpm.common.ScenarioUI as UI
 
-// TC_114: Cập nhật Tên và Số điện thoại Khách hàng
-// Phan he: Khách hàng | Do uu tien: P1
-
-AuthKeywords.loginAsAdmin()
-AuthKeywords.navigateTo('/customers')
-PartnerKeywords.clickEdit('CUST001')
-WebUIHelper.clearAndSetText(WebUIHelper.byId('customer-name'), 'Nguyen Van A Updated')
-WebUI.click(WebUIHelper.primaryButton('Cập nhật khách hàng'))
-WebUI.delay(2)
-AuthKeywords.logout()
-
-WebUI.closeBrowser()
+try {
+    AuthKeywords.loginAsAdmin()
+    AuthKeywords.navigateTo('/customers')
+    String code = Data.generateRandomCode('CUSTOMER')
+    String name = 'Kiểm thử ' + code
+    UI.fill(['customer-code': code, 'customer-name': name, 'customer-phone': Data.generateRandomPhone(), 'customer-email': Data.generateRandomEmail('customer')])
+    UI.submit('customer-code')
+    UI.saved(code, name)
+    UI.click(UI.action('Sửa ' + code))
+    String updatedName = 'Đã sửa ' + code
+    String updatedContact = Data.generateRandomPhone()
+    UI.fill(['customer-name': updatedName, 'customer-phone': updatedContact])
+    UI.submit('customer-code')
+    UI.saved(code, updatedName, updatedContact)
+} finally {
+    WebUI.closeBrowser()
+}
