@@ -2,6 +2,35 @@
 set -euo pipefail
 umask 077
 
+project_dir=/tmp/project
+org_id="$KATALON_TESTCLOUD_ORG_ID"
+project_id="${KATALON_TESTCLOUD_PROJECT_ID:-}"
+team_id="${KATALON_TESTCLOUD_TEAM_ID:-}"
+if [[ "$org_id" == 3583445 && -z "$project_id" ]]; then
+  project_id=3600224
+  team_id="${team_id:-3618360}"
+fi
+if [[ ! "$org_id" =~ ^[1-9][0-9]*$ || ! "$project_id" =~ ^[1-9][0-9]*$ ]]; then
+  echo 'Set KATALON_TESTCLOUD_ORG_ID and KATALON_TESTCLOUD_PROJECT_ID to numeric IDs from Katalon' >&2
+  exit 1
+fi
+if [[ -n "$team_id" && ! "$team_id" =~ ^[1-9][0-9]*$ ]]; then
+  echo 'KATALON_TESTCLOUD_TEAM_ID must be a numeric ID from Katalon' >&2
+  exit 1
+fi
+
+# Katalon loads the linked project before resolving the TestCloud browser ID.
+{
+  printf '%s\n' 'analytics.integration.enable=true' 'analytics.onpremise.enable=false'
+  printf 'analytics.project={"id":%s,"organizationId":%s,"teamId":%s}\n' \
+    "$project_id" "$org_id" "${team_id:-null}"
+  if [[ -n "$team_id" ]]; then
+    printf 'analytics.team={"id":%s}\n' "$team_id"
+  fi
+  printf '%s\n' 'analytics.testcloud.integration.enable=true' \
+    'analytics.testreport.autoupload.enable=false' 'analytics.testreport.autoupload.manualstop.enable=false'
+} > "$project_dir/settings/internal/com.kms.katalon.integration.analytics.properties"
+
 tunnel_dir=$(mktemp -d)
 tunnel_pid=''
 tunnel_log="$tunnel_dir/tunnel.log"
@@ -26,7 +55,7 @@ print_diagnostics() {
 cd "$tunnel_dir"
 tunnel_args=(--tenant KatalonStudio
   --username "$KATALON_TESTCLOUD_USERNAME"
-  --organization-id "$KATALON_TESTCLOUD_ORG_ID"
+  --organization-id "$org_id"
   --api-key "$KATALON_API_KEY"
   --private-tunnel=true)
 if [[ -n "${KATALON_TESTCLOUD_ACCOUNT_ID:-}" ]]; then
@@ -56,12 +85,13 @@ for attempt in {1..45}; do
     xvfb-run --auto-servernum --error-file="$xvfb_log" \
       --server-args="-screen 0 1024x768x24" \
       "$KATALON_KATALON_INSTALL_DIR/katalonc" \
-      -projectPath=/tmp/project/PTTKPM_PhoneWarehouse.prj \
+      "-projectPath=$project_dir/PTTKPM_PhoneWarehouse.prj" \
       -executionProfile=default \
       -g_BASE_URL=http://pttkpm-ci.test:3000 \
       -testSuitePath="Test Suites/TS_Full_180_SystemSuite" \
+      "-orgID=$org_id" "-testOpsProjectId=$project_id" \
       -browserType=TestCloud -testcloudEnvironmentId=2649 -testcloudTunnel=true \
-      "-orgID=$KATALON_TESTCLOUD_ORG_ID" "-apiKey=$KATALON_API_KEY" -retry=0 || result=$?
+      "-apiKey=$KATALON_API_KEY" -retry=0 || result=$?
     if [[ "$result" -ne 0 && -s "$xvfb_log" ]]; then
       print_diagnostics "$xvfb_log" >&2
     fi

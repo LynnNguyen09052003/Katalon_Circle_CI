@@ -163,7 +163,8 @@ jobs:
             docker run --rm --network pttkpm-e2e --shm-size=2g \
               -e KATALON_USER_ID="$(id -u)" \
               -e KATALON_API_KEY -e KATALON_TESTCLOUD_USERNAME -e KATALON_TESTCLOUD_ORG_ID \
-              -e KATALON_TESTCLOUD_ACCOUNT_ID \
+              -e KATALON_TESTCLOUD_ACCOUNT_ID -e KATALON_TESTCLOUD_PROJECT_ID \
+              -e KATALON_TESTCLOUD_TEAM_ID \
               -v "/tmp/pttkpm-testcloud/kt:/tmp/kt:ro" \
               -v "$PWD/.circleci/run-testcloud.sh:/tmp/run-testcloud.sh:ro" \
               -v "$PWD/katalon_pttkpm:/tmp/project" \
