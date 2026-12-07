@@ -84,14 +84,15 @@ else
   sed -i '1i inactive_tunnel_timeout = 0' tunnelconfig
 fi
 
-/tmp/kt start >> "$tunnel_log" 2>&1 &
+# Use the HTTPS relay after remote QUIC shutdowns interrupted the suite.
+/tmp/kt start --relay-protocol http2 >> "$tunnel_log" 2>&1 &
 tunnel_pid=$!
 for attempt in {1..45}; do
   if ! kill -0 "$tunnel_pid" 2>/dev/null; then
     break
   fi
   if grep -q 'You can start testing now' "$tunnel_log"; then
-    echo 'Katalon TestCloud Tunnel is ready'
+    echo 'Katalon TestCloud Tunnel is ready (HTTP/2 relay)'
     result=0
     xvfb-run --auto-servernum --error-file="$xvfb_log" \
       --server-args="-screen 0 1024x768x24" \
