@@ -3,6 +3,7 @@ set -euo pipefail
 umask 077
 
 project_dir=/tmp/project
+base_url=http://pttkpm-ci.test:3000
 org_id="$KATALON_TESTCLOUD_ORG_ID"
 project_id="${KATALON_TESTCLOUD_PROJECT_ID:-}"
 team_id="${KATALON_TESTCLOUD_TEAM_ID:-}"
@@ -18,6 +19,9 @@ if [[ -n "$team_id" && ! "$team_id" =~ ^[1-9][0-9]*$ ]]; then
   echo 'KATALON_TESTCLOUD_TEAM_ID must be a numeric ID from Katalon' >&2
   exit 1
 fi
+
+curl --noproxy '*' --fail --silent --show-error --max-time 10 "$base_url/api/health" >/dev/null
+curl --noproxy '*' --fail --silent --show-error --max-time 10 "$base_url/login" >/dev/null
 
 # Katalon loads the linked project before resolving the TestCloud browser ID.
 {
@@ -73,6 +77,13 @@ else
   printf "\nallow_hosts = ['pttkpm-ci.test']\n" >> tunnelconfig
 fi
 
+# The CI job owns the tunnel lifecycle, including suite shutdown.
+if grep -q '^inactive_tunnel_timeout[[:space:]]*=' tunnelconfig; then
+  sed -i 's/^inactive_tunnel_timeout[[:space:]]*=.*/inactive_tunnel_timeout = 0/' tunnelconfig
+else
+  sed -i '1i inactive_tunnel_timeout = 0' tunnelconfig
+fi
+
 /tmp/kt start >> "$tunnel_log" 2>&1 &
 tunnel_pid=$!
 for attempt in {1..45}; do
@@ -87,13 +98,21 @@ for attempt in {1..45}; do
       "$KATALON_KATALON_INSTALL_DIR/katalonc" \
       "-projectPath=$project_dir/PTTKPM_PhoneWarehouse.prj" \
       -executionProfile=default \
-      -g_BASE_URL=http://pttkpm-ci.test:3000 \
+      "-g_BASE_URL=$base_url" \
       -testSuitePath="Test Suites/TS_Full_180_SystemSuite" \
       "-orgID=$org_id" "-testOpsProjectId=$project_id" \
       -browserType=TestCloud -testcloudEnvironmentId=2649 -testcloudTunnel=true \
       "-apiKey=$KATALON_API_KEY" -retry=0 || result=$?
-    if [[ "$result" -ne 0 && -s "$xvfb_log" ]]; then
-      print_diagnostics "$xvfb_log" >&2
+    if [[ "$result" -ne 0 ]]; then
+      if kill -0 "$tunnel_pid" 2>/dev/null; then
+        echo 'Katalon Tunnel process is running after suite failure' >&2
+      else
+        echo 'Katalon Tunnel process exited during the suite' >&2
+      fi
+      print_diagnostics "$tunnel_log" >&2
+      if [[ -s "$xvfb_log" ]]; then
+        print_diagnostics "$xvfb_log" >&2
+      fi
     fi
     exit "$result"
   fi
