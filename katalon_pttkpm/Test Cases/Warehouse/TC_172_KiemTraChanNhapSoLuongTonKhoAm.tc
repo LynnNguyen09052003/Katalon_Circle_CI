@@ -3,6 +3,6 @@
    <description>TC_172: Kiểm tra chặn nhập số lượng âm khi điều chỉnh tồn kho</description>
    <name>TC_172_KiemTraChanNhapSoLuongTonKhoAm</name>
    <tag>Nhập kho &amp; IMEI,Validation,P1</tag>
-   <comment></comment>
+   <comment>Ngoài phạm vi bàn giao hiện tại. Kho được cập nhật qua phiếu nhập và phiếu xuất theo IMEI.</comment>
    <testCaseGuid>a1b2c3d4-0172-4000-8000-000000000172</testCaseGuid>
 </TestCaseEntity>

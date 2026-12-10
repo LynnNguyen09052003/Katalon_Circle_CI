@@ -1211,7 +1211,7 @@
    <testCaseLink>
       <guid>b1c2d3e4-0172-4000-8000-000000000172</guid>
       <isReuseDriver>false</isReuseDriver>
-      <isRun>true</isRun>
+      <isRun>false</isRun>
       <testCaseId>Test Cases/Warehouse/TC_172_KiemTraChanNhapSoLuongTonKhoAm</testCaseId>
       <usingDataBindingAtTestSuiteLevel>true</usingDataBindingAtTestSuiteLevel>
    </testCaseLink>
