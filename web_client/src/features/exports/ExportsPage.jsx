@@ -141,22 +141,21 @@ function ExportsPage() {
     setErrorMessage('');
     setSuccessMessage('');
 
+    if (!formState.customerId) {
+      setErrorMessage('Vui lòng chọn khách hàng hoặc chọn Khách lẻ.');
+      return;
+    }
+
     const payload = {
       code: formState.code.trim(),
-      customerId: formState.customerId ? Number(formState.customerId) : null,
+      customerId: formState.customerId === 'walk-in' ? null : Number(formState.customerId),
       soldAt: formatDatetimeForApi(formState.soldAt),
       notes: formState.notes.trim() || null,
-      items: formState.items.map((item) => {
-        const allowedImeis = new Set(
-          getAvailableImeisByVariant(item.variantId).map((inventoryItem) => inventoryItem.imei)
-        );
-
-        return {
-          variantId: Number(item.variantId),
-          unitPrice: Number(item.unitPrice),
-          imeis: parseImeis(item.imeisText).filter((imei) => allowedImeis.has(imei)),
-        };
-      }),
+      items: formState.items.map((item) => ({
+        variantId: Number(item.variantId),
+        unitPrice: Number(item.unitPrice),
+        imeis: parseImeis(item.imeisText),
+      })),
     };
 
     try {
@@ -225,7 +224,8 @@ function ExportsPage() {
                     }))
                   }
                 >
-                  <option value="">Khách lẻ / không chọn</option>
+                  <option value="">Chọn khách hàng</option>
+                  <option value="walk-in">Khách lẻ</option>
                   {customers.map((customer) => (
                     <option key={customer.id} value={customer.id}>
                       {customer.fullName}

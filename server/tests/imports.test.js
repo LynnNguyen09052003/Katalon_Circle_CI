@@ -157,4 +157,26 @@ describe('Import orders', () => {
     );
     expect(purchaseOrder).toBeUndefined();
   });
+
+  it.each([
+    ['a negative cost', -1, '353123456789005', /đơn giá nhập/i],
+    ['a short IMEI', 25000000, '123456789012', /IMEI/i],
+  ])('rejects %s without creating an import order', async (_, unitCost, imei, message) => {
+    const token = await loginAdmin();
+    const response = await request(app)
+      .post('/api/imports')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        code: importCodeEmptyImeis,
+        supplierId: 1,
+        items: [{ variantId: 1, unitCost, imeis: [imei] }],
+      });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.message).toMatch(message);
+    const [[purchaseOrder]] = await pool.query('SELECT id FROM purchase_orders WHERE code = ?', [
+      importCodeEmptyImeis,
+    ]);
+    expect(purchaseOrder).toBeUndefined();
+  });
 });

@@ -1,5 +1,6 @@
 const pool = require('../../config/database');
 const ApiError = require('../../utils/api-error');
+const { validateEmail } = require('../../utils/contact-validation');
 
 function mapEmployee(row) {
   return {
@@ -59,6 +60,7 @@ async function listEmployees() {
 
 async function createEmployee(payload) {
   const { code, fullName, gender, dateOfBirth, phone, email, address } = payload;
+  validateEmail(email);
 
   const [duplicateRows] = await pool.query(
     `
@@ -106,6 +108,7 @@ async function createEmployee(payload) {
 
 async function updateEmployee(employeeId, payload) {
   const { code, fullName, gender, dateOfBirth, phone, email, address } = payload;
+  validateEmail(email);
 
   await getEmployeeById(employeeId);
 

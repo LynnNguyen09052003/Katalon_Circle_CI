@@ -82,16 +82,16 @@ describe('Authentication and RBAC', () => {
     expect(employeeResponse.statusCode).toBe(201);
     expect(employeeResponse.body.success).toBe(true);
 
-    const accountResponse = await request(app)
-      .post('/api/accounts')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
+    const createAccount = (password) =>
+      request(app).post('/api/accounts').set('Authorization', `Bearer ${token}`).send({
         employeeId: employeeResponse.body.data.id,
         roleId: 2,
         username: createdUsername,
-        password: '123456',
+        password,
       });
 
+    expect((await createAccount('123456')).statusCode).toBe(400);
+    const accountResponse = await createAccount('TestAccount123!');
     expect(accountResponse.statusCode).toBe(201);
     expect(accountResponse.body.success).toBe(true);
 

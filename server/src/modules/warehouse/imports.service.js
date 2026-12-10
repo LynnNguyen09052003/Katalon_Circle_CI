@@ -11,6 +11,11 @@ function ensureUniqueImeis(items) {
   const seen = new Set();
 
   for (const item of items) {
+    const unitCost = Number(item.unitCost);
+    if (item.unitCost == null || String(item.unitCost).trim() === '' ||
+        !Number.isFinite(unitCost) || unitCost < 0) {
+      throw new ApiError(400, 'Đơn giá nhập phải là số không âm.');
+    }
     const imeis = normalizeImeis(item.imeis);
 
     if (imeis.length === 0) {
@@ -18,6 +23,9 @@ function ensureUniqueImeis(items) {
     }
 
     for (const normalized of imeis) {
+      if (!/^\d{15}$/.test(normalized)) {
+        throw new ApiError(400, 'IMEI phải gồm đúng 15 chữ số.');
+      }
       if (seen.has(normalized)) {
         throw new ApiError(409, `Duplicate IMEI in request: ${normalized}`);
       }

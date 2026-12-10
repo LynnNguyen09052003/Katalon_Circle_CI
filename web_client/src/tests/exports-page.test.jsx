@@ -105,7 +105,7 @@ describe('Exports page', () => {
     expect(await screen.findByLabelText('Mã phiếu xuất')).toBeInTheDocument();
   });
 
-  it('loads exports and creates a new export order from available imei only', async () => {
+  it('loads exports and creates a new export order for an in-stock IMEI', async () => {
     window.history.pushState({}, '', '/exports');
 
     render(<App />);
@@ -136,7 +136,7 @@ describe('Exports page', () => {
       target: { value: '29990000' },
     });
     fireEvent.change(screen.getByLabelText('Danh sách IMEI xuất'), {
-      target: { value: '353123456789001\n353123456789002' },
+      target: { value: '353123456789001' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Lưu phiếu xuất' }));
 
@@ -160,5 +160,26 @@ describe('Exports page', () => {
       expect(within(exportsTable).getByText('SO-002')).toBeInTheDocument();
     });
     expect(within(exportsTable).getByText('20/03/2026 17:30')).toBeInTheDocument();
+  });
+
+  it('keeps every requested IMEI so the API can reject an invalid sale as a whole', async () => {
+    createExportOrder.mockRejectedValueOnce(new Error('IMEI does not exist in inventory'));
+    window.history.pushState({}, '', '/exports');
+    render(<App />);
+
+    await screen.findByRole('option', { name: /IP14PM-8-256-BLACK/ });
+    fireEvent.change(screen.getByLabelText('Khách hàng'), { target: { value: 'walk-in' } });
+    fireEvent.change(screen.getByLabelText('Biến thể xuất'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('Danh sách IMEI xuất'), {
+      target: { value: '353123456789001\n353123456789000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu phiếu xuất' }));
+
+    expect(await screen.findByText('IMEI does not exist in inventory')).toBeInTheDocument();
+    expect(createExportOrder).toHaveBeenCalledWith('saved-token', expect.objectContaining({
+      customerId: null,
+      items: [expect.objectContaining({ imeis: ['353123456789001', '353123456789000'] })],
+    }));
+    expect(screen.getByLabelText('Danh sách IMEI xuất')).toHaveValue('353123456789001\n353123456789000');
   });
 });

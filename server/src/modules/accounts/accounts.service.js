@@ -55,8 +55,16 @@ async function listAccounts() {
   return rows;
 }
 
+function validateNewPassword(password) {
+  if (typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72 ||
+      !/\p{L}/u.test(password) || !/\d/.test(password)) {
+    throw new ApiError(400, 'Mật khẩu phải có ít nhất 8 ký tự, gồm chữ và số, và tối đa 72 byte.');
+  }
+}
+
 async function createAccount(payload) {
   const { employeeId, roleId, username, password } = payload;
+  validateNewPassword(password);
 
   const [[employee]] = await pool.query('SELECT id FROM employees WHERE id = ? LIMIT 1', [
     employeeId,
@@ -139,6 +147,7 @@ async function updateAccount(accountId, payload) {
 
   let passwordHash = null;
   if (password) {
+    validateNewPassword(password);
     passwordHash = await hashPassword(password);
   }
 

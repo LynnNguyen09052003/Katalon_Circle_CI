@@ -83,7 +83,7 @@ class ScenarioUI {
     }
 
     static String section(String heading) {
-        return "//section[h2[normalize-space(.)=${literal(heading)}]]"
+        return "//h2[normalize-space(.)=${literal(heading)}]/ancestor::section[1]"
     }
 
     static void submit(String field) {
@@ -91,7 +91,8 @@ class ScenarioUI {
     }
 
     static void invalidFieldOrRejected(String field) {
-        if (element(byId(field)).getAttribute('validationMessage')) {
+        WebElement input = element(byId(field))
+        if (js('return arguments[0].willValidate && !arguments[0].validity.valid', input)) {
             assert !exists(SUCCESS)
         } else {
             rejected()
@@ -303,11 +304,19 @@ class ScenarioUI {
                 file.text = 'Plain text upload fixture'
             } else {
                 assert ImageIO.write(new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB), 'png', file)
-                if (minimumBytes > file.length()) {
-                    new RandomAccessFile(file, 'rw').withCloseable { it.setLength(minimumBytes) }
-                }
             }
-            WebUI.uploadFile(H.byId('product-image'), file.absolutePath, FailureHandling.STOP_ON_FAILURE)
+            // Keep the fixture in the browser session, including when Chrome runs on TestCloud.
+            js('''
+                const [input, name, type, content, minimumSize] = arguments;
+                const fixture = Uint8Array.from(atob(content), char => char.charCodeAt(0));
+                const bytes = new Uint8Array(Math.max(fixture.length, minimumSize));
+                bytes.set(fixture);
+                const transfer = new DataTransfer();
+                transfer.items.add(new File([bytes], name, { type }));
+                input.files = transfer.files;
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            ''', element(byId('product-image')), file.name,
+                fixture == 'text' ? 'text/plain' : 'image/png', file.bytes.encodeBase64().toString(), minimumBytes)
             scenario.call()
         } finally {
             file.delete()

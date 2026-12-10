@@ -66,6 +66,10 @@ public class DataGenerator {
      */
     @Keyword
     public static String generateRandomCode(String prefix) {
-        return prefix + "_" + UUID.randomUUID().toString().substring(0, 13).replace('-', '')
+        String suffix = UUID.randomUUID().toString().substring(0, 13).replace('-', '')
+        if (prefix == prefix.toUpperCase(Locale.ROOT)) {
+            suffix = suffix.toUpperCase(Locale.ROOT)
+        }
+        return prefix + "_" + suffix
     }
 }

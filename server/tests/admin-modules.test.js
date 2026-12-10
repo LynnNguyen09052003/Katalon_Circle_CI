@@ -155,7 +155,7 @@ describe('Admin master data CRUD', () => {
         employeeId: employeeResponse.body.data.id,
         roleId: 2,
         username,
-        password: '123456',
+        password: 'TestAccount123!',
       });
 
     expect(accountResponse.statusCode).toBe(201);
@@ -168,7 +168,7 @@ describe('Admin master data CRUD', () => {
       .send({
         roleId: 3,
         username: updatedUsername,
-        password: '654321',
+        password: 'TestAccount456!',
       });
 
     expect(updateResponse.statusCode).toBe(200);

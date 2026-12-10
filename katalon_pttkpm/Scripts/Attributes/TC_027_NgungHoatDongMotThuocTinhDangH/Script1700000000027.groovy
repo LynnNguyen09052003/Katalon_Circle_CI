@@ -6,7 +6,7 @@ import com.pttkpm.common.ScenarioUI as UI
 try {
     AuthKeywords.loginAsAdmin()
     AuthKeywords.navigateTo('/attributes')
-    String code = Data.generateRandomCode('AT')
+    String code = Data.generateRandomCode('at')
     String name = 'Thuộc tính ' + code
     UI.select('attribute-type', 'Thương hiệu')
     UI.fill(['attribute-code': code, 'attribute-name': name])

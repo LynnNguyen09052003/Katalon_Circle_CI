@@ -76,6 +76,9 @@ async function createAttribute(attributeType, payload) {
 
   if (attributeType === 'rams' || attributeType === 'roms') {
     const sizeGb = Number(payload.sizeGb);
+    if (!Number.isInteger(sizeGb) || sizeGb <= 0) {
+      throw new ApiError(400, 'Dung lượng phải là số nguyên dương.');
+    }
     const [duplicateRows] = await pool.query(
       `SELECT id FROM ${definition.table} WHERE size_gb = ? LIMIT 1`,
       [sizeGb]
@@ -94,6 +97,9 @@ async function createAttribute(attributeType, payload) {
 
   const code = String(payload.code || '').trim().toLowerCase();
   const name = String(payload.name || '').trim();
+  if (!code || !name) {
+    throw new ApiError(400, 'Mã và tên thuộc tính là bắt buộc.');
+  }
 
   const [duplicateRows] = await pool.query(
     `SELECT id FROM ${definition.table} WHERE code = ? OR name = ? LIMIT 1`,
@@ -127,6 +133,9 @@ async function updateAttribute(attributeType, id, payload) {
 
   if (attributeType === 'rams' || attributeType === 'roms') {
     const sizeGb = Number(payload.sizeGb);
+    if (!Number.isInteger(sizeGb) || sizeGb <= 0) {
+      throw new ApiError(400, 'Dung lượng phải là số nguyên dương.');
+    }
     const [duplicateRows] = await pool.query(
       `SELECT id FROM ${definition.table} WHERE size_gb = ? AND id <> ? LIMIT 1`,
       [sizeGb, id]
@@ -142,6 +151,9 @@ async function updateAttribute(attributeType, id, payload) {
 
   const code = String(payload.code || '').trim().toLowerCase();
   const name = String(payload.name || '').trim();
+  if (!code || !name) {
+    throw new ApiError(400, 'Mã và tên thuộc tính là bắt buộc.');
+  }
   const [duplicateRows] = await pool.query(
     `SELECT id FROM ${definition.table} WHERE (code = ? OR name = ?) AND id <> ? LIMIT 1`,
     [code, name, id]
