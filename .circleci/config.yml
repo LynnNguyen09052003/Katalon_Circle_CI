@@ -97,8 +97,7 @@ jobs:
     executor: machine-executor
     parameters:
       suite-part:
-        type: enum
-        enum: [first, second]
+        type: integer
     steps:
       - checkout
       - attach_workspace:
@@ -200,14 +199,42 @@ workflows:
       - build-frontend
       - katalon-e2e-testing:
           name: katalon-e2e-part-1
-          suite-part: first
+          suite-part: 1
           requires:
             - test-backend
             - build-frontend
       - katalon-e2e-testing:
           name: katalon-e2e-part-2
-          suite-part: second
+          suite-part: 2
           requires:
             - test-backend
             - build-frontend
             - katalon-e2e-part-1: terminal
+      - katalon-e2e-testing:
+          name: katalon-e2e-part-3
+          suite-part: 3
+          requires:
+            - test-backend
+            - build-frontend
+            - katalon-e2e-part-2: terminal
+      - katalon-e2e-testing:
+          name: katalon-e2e-part-4
+          suite-part: 4
+          requires:
+            - test-backend
+            - build-frontend
+            - katalon-e2e-part-3: terminal
+      - katalon-e2e-testing:
+          name: katalon-e2e-part-5
+          suite-part: 5
+          requires:
+            - test-backend
+            - build-frontend
+            - katalon-e2e-part-4: terminal
+      - katalon-e2e-testing:
+          name: katalon-e2e-part-6
+          suite-part: 6
+          requires:
+            - test-backend
+            - build-frontend
+            - katalon-e2e-part-5: terminal
