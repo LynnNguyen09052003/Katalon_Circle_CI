@@ -1,5 +1,10 @@
 version: 2.1
 
+parameters:
+  run-katalon:
+    type: boolean
+    default: false
+
 executors:
   node-executor:
     docker:
@@ -55,6 +60,61 @@ commands:
             mysql_ci -e 'SELECT 1' >&2 || true
             exit 1
 
+  start-e2e-application:
+    steps:
+      - run:
+          name: Khởi động MySQL riêng cho E2E
+          command: |
+            mkdir -p /tmp/pttkpm-ci/reports
+            docker network create pttkpm-e2e
+            docker run -d --name pttkpm-mysql \
+              --network pttkpm-e2e \
+              -p 127.0.0.1:3306:3306 \
+              -e MYSQL_ROOT_PASSWORD="$DB_PASS" \
+              -e MYSQL_ROOT_HOST="%" \
+              "$MYSQL_IMAGE"
+          environment:
+            MYSQL_IMAGE: *mysql-image
+      - initialize-test-database
+      - run:
+          name: Khởi động backend và bản build frontend trên cổng 3000
+          command: |
+            docker run -d --name pttkpm-app --network pttkpm-e2e \
+              --network-alias pttkpm-ci.test \
+              -p 127.0.0.1:3000:3000 \
+              --user "$(id -u):$(id -g)" \
+              -e HOME=/tmp -e PORT=3000 -e NODE_ENV=production \
+              -e DB_HOST=pttkpm-mysql -e DB_PORT -e DB_NAME -e DB_USER -e DB_PASS \
+              -v "$PWD:/project" -w /project/server \
+              "$NODE_IMAGE" bash -ec 'npm ci --omit=dev && exec node index.js'
+
+            for attempt in $(seq 1 90); do
+              if curl --fail --silent --max-time 3 http://localhost:3000/api/health >/dev/null \
+                && curl --fail --silent --max-time 3 http://localhost:3000/login >/dev/null; then
+                exit 0
+              fi
+              sleep 2
+            done
+
+            echo "Ứng dụng không sẵn sàng trên cổng 3000" >&2
+            exit 1
+          environment:
+            NODE_IMAGE: *node-image
+
+  collect-e2e-logs:
+    steps:
+      - run:
+          name: Lưu log backend và MySQL
+          when: always
+          command: |
+            mkdir -p /tmp/pttkpm-ci
+            if docker container inspect pttkpm-app >/dev/null 2>&1; then
+              docker logs pttkpm-app > /tmp/pttkpm-ci/backend.log 2>&1
+            fi
+            if docker container inspect pttkpm-mysql >/dev/null 2>&1; then
+              docker logs pttkpm-mysql > /tmp/pttkpm-ci/mysql.log 2>&1
+            fi
+
 jobs:
   test-backend:
     executor: backend-executor
@@ -93,6 +153,36 @@ jobs:
           paths:
             - web_client/build
 
+  playwright-warehouse-e2e:
+    executor: machine-executor
+    steps:
+      - checkout
+      - attach_workspace:
+          at: .
+      - start-e2e-application
+      - run:
+          name: Kiểm thử luồng kho trên Chromium
+          command: |
+            mkdir -p /tmp/pttkpm-ci/playwright
+            docker run --init --rm --network pttkpm-e2e --shm-size=2g \
+              -e CI=true -e BASE_URL=http://pttkpm-ci.test:3000 \
+              -e PLAYWRIGHT_JUNIT_OUTPUT_FILE=/results/junit/results.xml \
+              -v "$PWD/.circleci/playwright:/suite:ro" \
+              -v "/tmp/pttkpm-ci/playwright:/results" \
+              mcr.microsoft.com/playwright:v1.66.0-noble bash -ec '
+                cp -R /suite /tmp/playwright-suite
+                cd /tmp/playwright-suite
+                npm ci --no-audit --no-fund
+                npx --no-install playwright test --reporter=line,junit --workers=1 \
+                  --trace=retain-on-failure --output=/results/traces
+              '
+      - collect-e2e-logs
+      - store_test_results:
+          path: /tmp/pttkpm-ci/playwright/junit
+      - store_artifacts:
+          path: /tmp/pttkpm-ci
+          destination: playwright-ci
+
   katalon-e2e-testing:
     executor: machine-executor
     parameters:
@@ -109,44 +199,7 @@ jobs:
           name: Kiểm tra cấu hình Katalon
           command: |
             : "${KATALON_API_KEY:?Cần đặt KATALON_API_KEY trong CircleCI Project Settings}"
-      - run:
-          name: Khởi động MySQL riêng cho Katalon
-          command: |
-            mkdir -p /tmp/pttkpm-ci/reports
-            docker network create pttkpm-e2e
-            docker run -d --name pttkpm-mysql \
-              --network pttkpm-e2e \
-              -p 127.0.0.1:3306:3306 \
-              -e MYSQL_ROOT_PASSWORD="$DB_PASS" \
-              -e MYSQL_ROOT_HOST="%" \
-              "$MYSQL_IMAGE"
-          environment:
-            MYSQL_IMAGE: *mysql-image
-      - initialize-test-database
-      - run:
-          name: Khởi động backend và bản build frontend trên cổng 3000
-          command: |
-            docker run -d --name pttkpm-app --network pttkpm-e2e \
-              --network-alias pttkpm-ci.test \
-              -p 127.0.0.1:3000:3000 \
-              --user "$(id -u):$(id -g)" \
-              -e HOME=/tmp -e PORT=3000 -e NODE_ENV=production \
-              -e DB_HOST=pttkpm-mysql -e DB_PORT -e DB_NAME -e DB_USER -e DB_PASS \
-              -v "$PWD:/project" -w /project/server \
-              "$NODE_IMAGE" bash -ec 'npm ci --omit=dev && exec node index.js'
-
-            for attempt in $(seq 1 90); do
-              if curl --fail --silent --max-time 3 http://localhost:3000/api/health >/dev/null \
-                && curl --fail --silent --max-time 3 http://localhost:3000/login >/dev/null; then
-                exit 0
-              fi
-              sleep 2
-            done
-
-            echo "Ứng dụng không sẵn sàng trên cổng 3000" >&2
-            exit 1
-          environment:
-            NODE_IMAGE: *node-image
+      - start-e2e-application
       - run:
           name: Chạy nhóm << parameters.suite-part >> bằng Chrome headless trong Docker
           command: |
@@ -179,23 +232,22 @@ jobs:
                   "-browserType=Chrome (headless)" -retry=0 -statusDelay=30 \
                   -enableLicenseRetry=false "-apiKey=$KATALON_API_KEY" "${license_args[@]}"
               ' 2>&1 | tee /tmp/pttkpm-ci/katalon.log
-      - run:
-          name: Lưu log backend và MySQL
-          when: always
-          command: |
-            mkdir -p /tmp/pttkpm-ci
-            if docker container inspect pttkpm-app >/dev/null 2>&1; then
-              docker logs pttkpm-app > /tmp/pttkpm-ci/backend.log 2>&1
-            fi
-            if docker container inspect pttkpm-mysql >/dev/null 2>&1; then
-              docker logs pttkpm-mysql > /tmp/pttkpm-ci/mysql.log 2>&1
-            fi
+      - collect-e2e-logs
       - store_artifacts:
           path: /tmp/pttkpm-ci
           destination: katalon-ci
 
 workflows:
+  warehouse-delivery:
+    jobs:
+      - test-backend
+      - build-frontend
+      - playwright-warehouse-e2e:
+          requires:
+            - test-backend
+            - build-frontend
   build_test_and_deploy:
+    when: << pipeline.parameters.run-katalon >>
     jobs:
       - test-backend
       - build-frontend
