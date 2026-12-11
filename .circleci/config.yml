@@ -150,29 +150,34 @@ jobs:
       - run:
           name: Chạy nhóm << parameters.suite-part >> bằng Chrome headless trong Docker
           command: |
-            docker run --rm --network pttkpm-e2e --shm-size=2g \
+            docker run --tty --rm --network pttkpm-e2e --shm-size=2g \
               -e KATALON_USER_ID="$(id -u)" \
               -e KATALON_API_KEY -e KATALON_ORG_ID -e KATALON_TESTCLOUD_ORG_ID \
+              -e KATALON_TESTCLOUD_PROJECT_ID \
               -v "$PWD/katalon_pttkpm:/tmp/project" \
               -v "/tmp/pttkpm-ci/reports:/tmp/project/Reports" \
               katalonstudio/katalon:11-latest bash -ec '
                 base_url=http://pttkpm-ci.test:3000
+                echo "Kiểm tra kết nối từ container Katalon tới $base_url"
                 curl --noproxy "*" --fail --silent --show-error --max-time 10 "$base_url/api/health" >/dev/null
                 curl --noproxy "*" --fail --silent --show-error --max-time 10 "$base_url/login" >/dev/null
 
                 org_id="${KATALON_ORG_ID:-${KATALON_TESTCLOUD_ORG_ID:-}}"
-                org_args=()
+                license_args=()
                 if [[ -n "$org_id" ]]; then
-                  org_args+=("-orgID=$org_id")
+                  license_args+=("-orgID=$org_id")
+                fi
+                if [[ -n "${KATALON_TESTCLOUD_PROJECT_ID:-}" ]]; then
+                  license_args+=("-testOpsProjectId=$KATALON_TESTCLOUD_PROJECT_ID")
                 fi
 
-                exec xvfb-run --auto-servernum --server-args="-screen 0 1280x900x24" \
-                  "$KATALON_KATALON_INSTALL_DIR/katalonc" \
+                echo "Kết nối ứng dụng thành công. Khởi động Katalon bằng katalonc.sh."
+                exec katalonc.sh \
                   -projectPath=/tmp/project/PTTKPM_PhoneWarehouse.prj \
                   -executionProfile=default "-g_BASE_URL=$base_url" \
                   -testSuitePath="Test Suites/TS_Full_180_SystemSuite" \
-                  "-browserType=Chrome (headless)" -retry=0 \
-                  "-apiKey=$KATALON_API_KEY" "${org_args[@]}"
+                  "-browserType=Chrome (headless)" -retry=0 -statusDelay=30 \
+                  -enableLicenseRetry=false "-apiKey=$KATALON_API_KEY" "${license_args[@]}"
               ' 2>&1 | tee /tmp/pttkpm-ci/katalon.log
       - run:
           name: Lưu log backend và MySQL
