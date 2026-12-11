@@ -1,10 +1,5 @@
 version: 2.1
 
-parameters:
-  run-katalon:
-    type: boolean
-    default: false
-
 executors:
   node-executor:
     docker:
@@ -60,61 +55,6 @@ commands:
             mysql_ci -e 'SELECT 1' >&2 || true
             exit 1
 
-  start-e2e-application:
-    steps:
-      - run:
-          name: Khởi động MySQL riêng cho E2E
-          command: |
-            mkdir -p /tmp/pttkpm-ci/reports
-            docker network create pttkpm-e2e
-            docker run -d --name pttkpm-mysql \
-              --network pttkpm-e2e \
-              -p 127.0.0.1:3306:3306 \
-              -e MYSQL_ROOT_PASSWORD="$DB_PASS" \
-              -e MYSQL_ROOT_HOST="%" \
-              "$MYSQL_IMAGE"
-          environment:
-            MYSQL_IMAGE: *mysql-image
-      - initialize-test-database
-      - run:
-          name: Khởi động backend và bản build frontend trên cổng 3000
-          command: |
-            docker run -d --name pttkpm-app --network pttkpm-e2e \
-              --network-alias pttkpm-ci.test \
-              -p 127.0.0.1:3000:3000 \
-              --user "$(id -u):$(id -g)" \
-              -e HOME=/tmp -e PORT=3000 -e NODE_ENV=production \
-              -e DB_HOST=pttkpm-mysql -e DB_PORT -e DB_NAME -e DB_USER -e DB_PASS \
-              -v "$PWD:/project" -w /project/server \
-              "$NODE_IMAGE" bash -ec 'npm ci --omit=dev && exec node index.js'
-
-            for attempt in $(seq 1 90); do
-              if curl --fail --silent --max-time 3 http://localhost:3000/api/health >/dev/null \
-                && curl --fail --silent --max-time 3 http://localhost:3000/login >/dev/null; then
-                exit 0
-              fi
-              sleep 2
-            done
-
-            echo "Ứng dụng không sẵn sàng trên cổng 3000" >&2
-            exit 1
-          environment:
-            NODE_IMAGE: *node-image
-
-  collect-e2e-logs:
-    steps:
-      - run:
-          name: Lưu log backend và MySQL
-          when: always
-          command: |
-            mkdir -p /tmp/pttkpm-ci
-            if docker container inspect pttkpm-app >/dev/null 2>&1; then
-              docker logs pttkpm-app > /tmp/pttkpm-ci/backend.log 2>&1
-            fi
-            if docker container inspect pttkpm-mysql >/dev/null 2>&1; then
-              docker logs pttkpm-mysql > /tmp/pttkpm-ci/mysql.log 2>&1
-            fi
-
 jobs:
   test-backend:
     executor: backend-executor
@@ -153,36 +93,6 @@ jobs:
           paths:
             - web_client/build
 
-  playwright-warehouse-e2e:
-    executor: machine-executor
-    steps:
-      - checkout
-      - attach_workspace:
-          at: .
-      - start-e2e-application
-      - run:
-          name: Kiểm thử luồng kho trên Chromium
-          command: |
-            mkdir -p /tmp/pttkpm-ci/playwright
-            docker run --init --rm --network pttkpm-e2e --shm-size=2g \
-              -e CI=true -e BASE_URL=http://pttkpm-ci.test:3000 \
-              -e PLAYWRIGHT_JUNIT_OUTPUT_FILE=/results/junit/results.xml \
-              -v "$PWD/.circleci/playwright:/suite:ro" \
-              -v "/tmp/pttkpm-ci/playwright:/results" \
-              mcr.microsoft.com/playwright:v1.66.0-noble bash -ec '
-                cp -R /suite /tmp/playwright-suite
-                cd /tmp/playwright-suite
-                npm ci --no-audit --no-fund
-                npx --no-install playwright test --reporter=line,junit --workers=1 \
-                  --trace=retain-on-failure --output=/results/traces
-              '
-      - collect-e2e-logs
-      - store_test_results:
-          path: /tmp/pttkpm-ci/playwright/junit
-      - store_artifacts:
-          path: /tmp/pttkpm-ci
-          destination: playwright-ci
-
   katalon-e2e-testing:
     executor: machine-executor
     parameters:
@@ -199,55 +109,91 @@ jobs:
           name: Kiểm tra cấu hình Katalon
           command: |
             : "${KATALON_API_KEY:?Cần đặt KATALON_API_KEY trong CircleCI Project Settings}"
-      - start-e2e-application
+            : "${KATALON_TESTCLOUD_USERNAME:?Cần đặt email Katalon trong KATALON_TESTCLOUD_USERNAME}"
+            : "${KATALON_TESTCLOUD_ORG_ID:?Cần đặt ID tổ chức từ Tunnel Setup Helper trong KATALON_TESTCLOUD_ORG_ID}"
       - run:
-          name: Chạy nhóm << parameters.suite-part >> bằng Chrome headless trong Docker
+          name: Khởi động MySQL riêng cho Katalon
           command: |
-            docker run --tty --rm --network pttkpm-e2e --shm-size=2g \
+            mkdir -p /tmp/pttkpm-ci/reports
+            docker network create pttkpm-e2e
+            docker run -d --name pttkpm-mysql \
+              --network pttkpm-e2e \
+              -p 127.0.0.1:3306:3306 \
+              -e MYSQL_ROOT_PASSWORD="$DB_PASS" \
+              -e MYSQL_ROOT_HOST="%" \
+              "$MYSQL_IMAGE"
+          environment:
+            MYSQL_IMAGE: *mysql-image
+      - initialize-test-database
+      - run:
+          name: Khởi động backend và bản build frontend trên cổng 3000
+          command: |
+            docker run -d --name pttkpm-app --network pttkpm-e2e \
+              --network-alias pttkpm-ci.test \
+              -p 127.0.0.1:3000:3000 \
+              --user "$(id -u):$(id -g)" \
+              -e HOME=/tmp -e PORT=3000 -e NODE_ENV=production \
+              -e DB_HOST=pttkpm-mysql -e DB_PORT -e DB_NAME -e DB_USER -e DB_PASS \
+              -v "$PWD:/project" -w /project/server \
+              "$NODE_IMAGE" bash -ec 'npm ci --omit=dev && exec node index.js'
+
+            for attempt in $(seq 1 90); do
+              if curl --fail --silent --max-time 3 http://localhost:3000/api/health >/dev/null \
+                && curl --fail --silent --max-time 3 http://localhost:3000/login >/dev/null; then
+                exit 0
+              fi
+              sleep 2
+            done
+
+            echo "Ứng dụng không sẵn sàng trên cổng 3000" >&2
+            exit 1
+          environment:
+            NODE_IMAGE: *node-image
+      - run:
+          name: Tải Katalon TestCloud Tunnel cho Linux
+          command: |
+            tunnel_dir=/tmp/pttkpm-testcloud
+            mkdir -p "$tunnel_dir"
+            curl --fail --silent --show-error --location --retry 3 \
+              --proto '=https' --proto-redir '=https' \
+              -o "$tunnel_dir/kt.zip" \
+              https://github.com/katalon-studio/katalon-proxy-tunnel-client/releases/download/v2.0.0/kt-linux-x64-v2.0.0.zip
+            printf '%s  %s\n' \
+              c8b324b2b25ccb39f2f35619e8fc6a3316674594502e10d7696777ffc6816880 \
+              "$tunnel_dir/kt.zip" | sha256sum --check
+            unzip -p "$tunnel_dir/kt.zip" kt > "$tunnel_dir/kt"
+            chmod 755 "$tunnel_dir/kt"
+      - run:
+          name: Chạy nhóm << parameters.suite-part >> trên Katalon TestCloud
+          command: |
+            docker run --rm --network pttkpm-e2e --shm-size=2g \
               -e KATALON_USER_ID="$(id -u)" \
-              -e KATALON_API_KEY -e KATALON_ORG_ID -e KATALON_TESTCLOUD_ORG_ID \
-              -e KATALON_TESTCLOUD_PROJECT_ID \
+              -e KATALON_API_KEY -e KATALON_TESTCLOUD_USERNAME -e KATALON_TESTCLOUD_ORG_ID \
+              -e KATALON_TESTCLOUD_ACCOUNT_ID -e KATALON_TESTCLOUD_PROJECT_ID \
+              -e KATALON_TESTCLOUD_TEAM_ID \
+              -v "/tmp/pttkpm-testcloud/kt:/tmp/kt:ro" \
+              -v "$PWD/.circleci/run-testcloud.sh:/tmp/run-testcloud.sh:ro" \
               -v "$PWD/katalon_pttkpm:/tmp/project" \
               -v "/tmp/pttkpm-ci/reports:/tmp/project/Reports" \
-              katalonstudio/katalon:11-latest bash -ec '
-                base_url=http://pttkpm-ci.test:3000
-                echo "Kiểm tra kết nối từ container Katalon tới $base_url"
-                curl --noproxy "*" --fail --silent --show-error --max-time 10 "$base_url/api/health" >/dev/null
-                curl --noproxy "*" --fail --silent --show-error --max-time 10 "$base_url/login" >/dev/null
-
-                org_id="${KATALON_ORG_ID:-${KATALON_TESTCLOUD_ORG_ID:-}}"
-                license_args=()
-                if [[ -n "$org_id" ]]; then
-                  license_args+=("-orgID=$org_id")
-                fi
-                if [[ -n "${KATALON_TESTCLOUD_PROJECT_ID:-}" ]]; then
-                  license_args+=("-testOpsProjectId=$KATALON_TESTCLOUD_PROJECT_ID")
-                fi
-
-                echo "Kết nối ứng dụng thành công. Khởi động Katalon bằng katalonc.sh."
-                exec katalonc.sh \
-                  -projectPath=/tmp/project/PTTKPM_PhoneWarehouse.prj \
-                  -executionProfile=default "-g_BASE_URL=$base_url" \
-                  -testSuitePath="Test Suites/TS_Full_180_SystemSuite" \
-                  "-browserType=Chrome (headless)" -retry=0 -statusDelay=30 \
-                  -enableLicenseRetry=false "-apiKey=$KATALON_API_KEY" "${license_args[@]}"
-              ' 2>&1 | tee /tmp/pttkpm-ci/katalon.log
-      - collect-e2e-logs
+              katalonstudio/katalon:11-latest \
+              bash /tmp/run-testcloud.sh 2>&1 | tee /tmp/pttkpm-ci/katalon.log
+      - run:
+          name: Lưu log backend và MySQL
+          when: always
+          command: |
+            mkdir -p /tmp/pttkpm-ci
+            if docker container inspect pttkpm-app >/dev/null 2>&1; then
+              docker logs pttkpm-app > /tmp/pttkpm-ci/backend.log 2>&1
+            fi
+            if docker container inspect pttkpm-mysql >/dev/null 2>&1; then
+              docker logs pttkpm-mysql > /tmp/pttkpm-ci/mysql.log 2>&1
+            fi
       - store_artifacts:
           path: /tmp/pttkpm-ci
           destination: katalon-ci
 
 workflows:
-  warehouse-delivery:
-    jobs:
-      - test-backend
-      - build-frontend
-      - playwright-warehouse-e2e:
-          requires:
-            - test-backend
-            - build-frontend
-  build_test_and_deploy:
-    when: << pipeline.parameters.run-katalon >>
+  katalon-testcloud:
     jobs:
       - test-backend
       - build-frontend
