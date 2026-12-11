@@ -109,8 +109,6 @@ jobs:
           name: Kiểm tra cấu hình Katalon
           command: |
             : "${KATALON_API_KEY:?Cần đặt KATALON_API_KEY trong CircleCI Project Settings}"
-            : "${KATALON_TESTCLOUD_USERNAME:?Cần đặt email Katalon trong KATALON_TESTCLOUD_USERNAME}"
-            : "${KATALON_TESTCLOUD_ORG_ID:?Cần đặt ID tổ chức từ Tunnel Setup Helper trong KATALON_TESTCLOUD_ORG_ID}"
       - run:
           name: Khởi động MySQL riêng cho Katalon
           command: |
@@ -150,33 +148,32 @@ jobs:
           environment:
             NODE_IMAGE: *node-image
       - run:
-          name: Tải Katalon TestCloud Tunnel cho Linux
-          command: |
-            tunnel_dir=/tmp/pttkpm-testcloud
-            mkdir -p "$tunnel_dir"
-            curl --fail --silent --show-error --location --retry 3 \
-              --proto '=https' --proto-redir '=https' \
-              -o "$tunnel_dir/kt.zip" \
-              https://github.com/katalon-studio/katalon-proxy-tunnel-client/releases/download/v2.0.0/kt-linux-x64-v2.0.0.zip
-            printf '%s  %s\n' \
-              c8b324b2b25ccb39f2f35619e8fc6a3316674594502e10d7696777ffc6816880 \
-              "$tunnel_dir/kt.zip" | sha256sum --check
-            unzip -p "$tunnel_dir/kt.zip" kt > "$tunnel_dir/kt"
-            chmod 755 "$tunnel_dir/kt"
-      - run:
-          name: Chạy nhóm << parameters.suite-part >> trên Katalon TestCloud
+          name: Chạy nhóm << parameters.suite-part >> bằng Chrome headless trong Docker
           command: |
             docker run --rm --network pttkpm-e2e --shm-size=2g \
               -e KATALON_USER_ID="$(id -u)" \
-              -e KATALON_API_KEY -e KATALON_TESTCLOUD_USERNAME -e KATALON_TESTCLOUD_ORG_ID \
-              -e KATALON_TESTCLOUD_ACCOUNT_ID -e KATALON_TESTCLOUD_PROJECT_ID \
-              -e KATALON_TESTCLOUD_TEAM_ID \
-              -v "/tmp/pttkpm-testcloud/kt:/tmp/kt:ro" \
-              -v "$PWD/.circleci/run-testcloud.sh:/tmp/run-testcloud.sh:ro" \
+              -e KATALON_API_KEY -e KATALON_ORG_ID -e KATALON_TESTCLOUD_ORG_ID \
               -v "$PWD/katalon_pttkpm:/tmp/project" \
               -v "/tmp/pttkpm-ci/reports:/tmp/project/Reports" \
-              katalonstudio/katalon:11-latest \
-              bash /tmp/run-testcloud.sh 2>&1 | tee /tmp/pttkpm-ci/katalon.log
+              katalonstudio/katalon:11-latest bash -ec '
+                base_url=http://pttkpm-ci.test:3000
+                curl --noproxy "*" --fail --silent --show-error --max-time 10 "$base_url/api/health" >/dev/null
+                curl --noproxy "*" --fail --silent --show-error --max-time 10 "$base_url/login" >/dev/null
+
+                org_id="${KATALON_ORG_ID:-${KATALON_TESTCLOUD_ORG_ID:-}}"
+                org_args=()
+                if [[ -n "$org_id" ]]; then
+                  org_args+=("-orgID=$org_id")
+                fi
+
+                exec xvfb-run --auto-servernum --server-args="-screen 0 1280x900x24" \
+                  "$KATALON_KATALON_INSTALL_DIR/katalonc" \
+                  -projectPath=/tmp/project/PTTKPM_PhoneWarehouse.prj \
+                  -executionProfile=default "-g_BASE_URL=$base_url" \
+                  -testSuitePath="Test Suites/TS_Full_180_SystemSuite" \
+                  "-browserType=Chrome (headless)" -retry=0 \
+                  "-apiKey=$KATALON_API_KEY" "${org_args[@]}"
+              ' 2>&1 | tee /tmp/pttkpm-ci/katalon.log
       - run:
           name: Lưu log backend và MySQL
           when: always
