@@ -182,6 +182,29 @@ describe('Product attributes, models, variants, and inventory', () => {
     uploadedImageFilename = uploadResponse.body.data.imagePath.split('/').pop();
   });
 
+  it.each([
+    [-1, 25000000, /giá nhập phải là số không âm/i],
+    [20000000, 0, /giá bán phải lớn hơn 0/i],
+    [20000000, 19000000, /giá bán không được thấp hơn giá nhập/i],
+  ])('rejects variant prices %i and %i before saving', async (purchasePrice, sellingPrice, message) => {
+    const token = await loginAdmin();
+    const response = await request(app)
+      .post('/api/products/variants')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        code: createdVariantCode,
+        productModelId: createdModelId,
+        ramId: 2,
+        romId: 1,
+        colorId: 1,
+        purchasePrice,
+        sellingPrice,
+      });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.message).toMatch(message);
+  });
+
   it('creates, updates, and deactivates a variant while rejecting duplicate combinations', async () => {
     const token = await loginAdmin();
 
@@ -217,6 +240,22 @@ describe('Product attributes, models, variants, and inventory', () => {
 
     expect(duplicateResponse.statusCode).toBe(409);
     expect(duplicateResponse.body.success).toBe(false);
+
+    const invalidUpdate = await request(app)
+      .put(`/api/products/variants/${createdVariantId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        code: createdVariantCode,
+        productModelId: createdModelId,
+        ramId: 2,
+        romId: 1,
+        colorId: 1,
+        purchasePrice: 10000000,
+        sellingPrice: 9000000,
+      });
+
+    expect(invalidUpdate.statusCode).toBe(400);
+    expect(invalidUpdate.body.message).toMatch(/giá bán không được thấp hơn giá nhập/i);
 
     const updateResponse = await request(app)
       .put(`/api/products/variants/${createdVariantId}`)

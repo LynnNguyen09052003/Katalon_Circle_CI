@@ -36,9 +36,10 @@ class WarehouseScenarios {
         return imeis
     }
 
-    static void exportForm(String code, String imeis, String customer = CUSTOMER, String notes = '') {
+    static void exportForm(String code, String imeis, String customer = CUSTOMER, String notes = '',
+                           String variant = VARIANT) {
         UI.fill(['export-code': code, 'export-unit-price-0': '20000000', 'export-imeis-0': imeis, 'export-notes': notes])
-        UI.select('export-variant-0', VARIANT)
+        UI.select('export-variant-0', variant)
         if (customer) {
             UI.select('export-customer', customer)
         }

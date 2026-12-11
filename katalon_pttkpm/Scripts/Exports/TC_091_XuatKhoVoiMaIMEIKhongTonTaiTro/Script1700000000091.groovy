@@ -10,7 +10,7 @@ try {
     String code = Data.generateRandomCode('SO')
     Warehouse.exportForm(code, Data.generateRandomIMEI(), Warehouse.CUSTOMER, '')
     UI.submit('export-code')
-    UI.rejected('at least one IMEI')
+    UI.rejected('Inventory item not found')
     UI.rowMissing(code)
 } finally {
     WebUI.closeBrowser()

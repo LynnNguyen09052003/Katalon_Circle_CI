@@ -9,9 +9,10 @@ try {
     Warehouse.inventoryStatus('353123456789003', 'Đang dịch vụ')
     AuthKeywords.navigateTo('/exports')
     String code = Data.generateRandomCode('SO')
-    Warehouse.exportForm(code, '353123456789003', Warehouse.CUSTOMER, '')
+    Warehouse.exportForm(code, '353123456789003', Warehouse.CUSTOMER, '',
+        'IP14PM-8-512-GOLD - iPhone 14 Pro Max')
     UI.submit('export-code')
-    UI.rejected('at least one IMEI')
+    UI.rejected('IMEI is not available for export')
     UI.rowMissing(code)
 } finally {
     WebUI.closeBrowser()

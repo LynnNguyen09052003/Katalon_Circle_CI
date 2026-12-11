@@ -285,6 +285,21 @@ async function listVariants() {
   }));
 }
 
+function validateVariantPrices(purchasePrice, sellingPrice) {
+  const purchase = Number(purchasePrice);
+  const selling = Number(sellingPrice);
+
+  if (!Number.isFinite(purchase) || purchase < 0) {
+    throw new ApiError(400, 'Giá nhập phải là số không âm.');
+  }
+  if (!Number.isFinite(selling) || selling <= 0) {
+    throw new ApiError(400, 'Giá bán phải lớn hơn 0.');
+  }
+  if (selling < purchase) {
+    throw new ApiError(400, 'Giá bán không được thấp hơn giá nhập.');
+  }
+}
+
 async function createVariant(payload) {
   const {
     code,
@@ -296,6 +311,7 @@ async function createVariant(payload) {
     sellingPrice,
   } = payload;
 
+  validateVariantPrices(purchasePrice, sellingPrice);
   const normalizedCode = String(code || '').trim().toUpperCase();
 
   const [[existingByCode]] = await pool.query(
@@ -360,6 +376,7 @@ async function updateVariant(id, payload) {
     sellingPrice,
   } = payload;
 
+  validateVariantPrices(purchasePrice, sellingPrice);
   const normalizedCode = String(code || '').trim().toUpperCase();
 
   const [[existingByCode]] = await pool.query(

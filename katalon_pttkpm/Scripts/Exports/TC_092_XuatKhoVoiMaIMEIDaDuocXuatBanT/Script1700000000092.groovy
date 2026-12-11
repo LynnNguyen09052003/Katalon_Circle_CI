@@ -11,7 +11,7 @@ try {
     String code = Data.generateRandomCode('SO')
     Warehouse.exportForm(code, '353123456789001', Warehouse.CUSTOMER, '')
     UI.submit('export-code')
-    UI.rejected('at least one IMEI')
+    UI.rejected('IMEI is not available for export')
     UI.rowMissing(code)
 } finally {
     WebUI.closeBrowser()
