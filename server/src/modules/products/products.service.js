@@ -289,6 +289,9 @@ function validateVariantPrices(purchasePrice, sellingPrice) {
   const purchase = Number(purchasePrice);
   const selling = Number(sellingPrice);
 
+  if (purchase < 0) {
+    throw new ApiError(400, 'Giá nhập phải là số không âm. Vui lòng nhập giá lớn hơn 0.');
+  }
   if (!Number.isFinite(purchase) || purchase <= 0) {
     throw new ApiError(400, 'Giá nhập phải lớn hơn 0.');
   }
