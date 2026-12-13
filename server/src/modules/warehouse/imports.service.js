@@ -12,9 +12,8 @@ function ensureUniqueImeis(items) {
 
   for (const item of items) {
     const unitCost = Number(item.unitCost);
-    if (item.unitCost == null || String(item.unitCost).trim() === '' ||
-        !Number.isFinite(unitCost) || unitCost < 0) {
-      throw new ApiError(400, 'Đơn giá nhập phải là số không âm.');
+    if (!Number.isFinite(unitCost) || unitCost <= 0) {
+      throw new ApiError(400, 'Đơn giá nhập phải lớn hơn 0.');
     }
     const imeis = normalizeImeis(item.imeis);
 

@@ -45,6 +45,20 @@ function getAttributeDefinition(attributeType) {
   return definition;
 }
 
+function validateCapacity(attributeType, value) {
+  if (value == null || (typeof value === 'string' && value.trim() === '')) {
+    const label = attributeType === 'rams' ? 'RAM' : 'ROM';
+    throw new ApiError(400, `Vui lòng nhập dung lượng cho thuộc tính ${label}.`);
+  }
+
+  const sizeGb = Number(value);
+  if (!Number.isInteger(sizeGb) || sizeGb <= 0) {
+    throw new ApiError(400, 'Dung lượng phải là số nguyên dương.');
+  }
+
+  return sizeGb;
+}
+
 function normalizeAttributeRow(row) {
   if (!row) {
     return null;
@@ -75,10 +89,7 @@ async function createAttribute(attributeType, payload) {
   const definition = getAttributeDefinition(attributeType);
 
   if (attributeType === 'rams' || attributeType === 'roms') {
-    const sizeGb = Number(payload.sizeGb);
-    if (!Number.isInteger(sizeGb) || sizeGb <= 0) {
-      throw new ApiError(400, 'Dung lượng phải là số nguyên dương.');
-    }
+    const sizeGb = validateCapacity(attributeType, payload.sizeGb);
     const [duplicateRows] = await pool.query(
       `SELECT id FROM ${definition.table} WHERE size_gb = ? LIMIT 1`,
       [sizeGb]
@@ -132,10 +143,7 @@ async function updateAttribute(attributeType, id, payload) {
   }
 
   if (attributeType === 'rams' || attributeType === 'roms') {
-    const sizeGb = Number(payload.sizeGb);
-    if (!Number.isInteger(sizeGb) || sizeGb <= 0) {
-      throw new ApiError(400, 'Dung lượng phải là số nguyên dương.');
-    }
+    const sizeGb = validateCapacity(attributeType, payload.sizeGb);
     const [duplicateRows] = await pool.query(
       `SELECT id FROM ${definition.table} WHERE size_gb = ? AND id <> ? LIMIT 1`,
       [sizeGb, id]

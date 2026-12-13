@@ -137,6 +137,11 @@ function ProductAttributesPage() {
     setErrorMessage('');
     setSuccessMessage('');
 
+    if (!selectedOption.usesCodeAndName && sizeGb === '') {
+      setErrorMessage(`Vui lòng nhập dung lượng cho thuộc tính ${selectedOption.label}.`);
+      return;
+    }
+
     try {
       const payload = selectedOption.usesCodeAndName
         ? {
