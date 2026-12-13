@@ -82,6 +82,10 @@ async function listAttributes(attributeType) {
   const definition = getAttributeDefinition(attributeType);
   const [rows] = await pool.query(definition.select);
 
+  if (attributeType === 'rams') {
+    return rows.filter(({ sizeGb }) => sizeGb > 0).map(normalizeAttributeRow);
+  }
+
   return rows.map(normalizeAttributeRow);
 }
 
